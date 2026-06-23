@@ -236,6 +236,9 @@ alias cat=bat
 alias ls=eza # eza is not actively mantained
 # alias bazel=bazelisk
 
+# Codex personal account. Uses the same codex binary with isolated state.
+alias codexp='CODEX_HOME="$HOME/.codexp" codex'
+
 # Containers
 if command -v kubectl >/dev/null 2>&1; then
   alias kb=kubectl
