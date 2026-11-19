@@ -1,2 +1,5 @@
 dist/
 .system/
+
+# CLI-owned skills are linked locally, not tracked in dotfiles.
+zonneplan
