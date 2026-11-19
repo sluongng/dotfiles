@@ -22,7 +22,13 @@ other defects found during the audit. An enabled timer does not prove a
 successful build, installation, or runtime activation. This inspection is
 read-only; it does not authorize triggering or changing the scheduler.
 
-Select the latest packageable CLI alpha by checking both the npm registry metadata for `@openai/codex` and the matching official GitHub release. Do not select a tag merely because it sorts newest. Require the release assets consumed by the package, including the Linux musl CLI package and responses API proxy. If the newest alpha lacks required assets, choose the newest complete alpha and explain the gap.
+Check both the top-level npm `alpha` dist-tag for `@openai/codex` and the
+platform-specific Linux dist-tag, then verify the matching official GitHub
+release includes the Linux musl package and responses API proxy. A platform
+build can publish before the top-level tag moves. Validate that newer build in
+isolation if its assets are complete, but record it separately from the release
+eligible for the fixed installer. Do not replace the installer's ready pointer
+with a candidate it would reject.
 
 Determine the desktop app target from current official Linux release metadata and
 artifacts. Use the official product/download page and signed APT or RPM repository

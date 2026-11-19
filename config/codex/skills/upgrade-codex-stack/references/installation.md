@@ -27,11 +27,11 @@ privileged helper is `/usr/local/libexec/codex-stack-install`. Read their curren
 implementation and repository instructions before invoking either. The updater
 supports `--build-only` and `--activate-only`; activation can stop services and
 rerender config, so it is not an install-only command.
-Do not run its default mode or `--activate-only` while its internal restart
-checks still use `--allow-single-active`. An external idle precheck does not
-repair that weaker internal guard. Use build-only preparation and, where safe,
-the validated install-only service; defer runtime activation until the wrapper
-enforces the strict guard immediately before disruption.
+Before using its default mode or `--activate-only`, verify that the current
+wrapper requires `safeToInterrupt=true` immediately before each disruptive
+action. An external idle precheck does not repair a wrapper that accepts
+`--allow-single-active`. If the internal check is weaker, use build-only
+preparation and, where safe, the validated install-only service.
 
 Use the updater's current candidate schema under
 `~/.local/state/codex-stack-update/ready/`. Bind the selected package versions,
