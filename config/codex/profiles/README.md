@@ -7,17 +7,17 @@ profiles are full configuration layers selected with `--profile NAME`.
 | --- | --- |
 | `codex --profile sol-notes` | Explicit notes/history mode with mixed-model delegation; also the shared default |
 | `codex --profile sol-classic` | Ordinary summary compaction for comparison or rollback |
-| `codex --profile sol-quick` | GPT-6.1 Sol/medium reasoning for routine work |
-| `codex --profile sol-priority` | GPT-6.1 Sol/high on the advertised priority tier, with increased usage |
-| `codex --profile sol` | GPT-6.1 Sol/medium for routine coding and agentic work |
+| `codex --profile sol-quick` | GPT-6.2 Sol/medium reasoning for routine work |
+| `codex --profile sol-priority` | GPT-6.2 Sol/high on the advertised priority tier, with increased usage |
+| `codex --profile sol` | GPT-6.2 Sol/medium for routine coding and agentic work |
 | `codex --profile luna` | GPT-6 Luna/high for focused, bounded work |
 
-The September 30 model refresh uses GPT-6.1 Sol/high as the interactive default.
-All prior GPT-6 Astra/Sol roles and profiles now use GPT-6.1 Sol at their existing
+The current model selection uses GPT-6.2 Sol/high as the interactive default.
+All prior GPT-6 Astra/Sol roles and profiles now use GPT-6.2 Sol at their existing
 reasoning effort; `scout` remains GPT-6 Luna/high. The former `astra-*` profiles
 are now named `sol-*`. Model context limits stay at catalog defaults.
 
-Ordinary `codex` uses GPT-6.1 Sol/high and mixed-model delegation with experimental
+Ordinary `codex` uses GPT-6.2 Sol/high and mixed-model delegation with experimental
 context management enabled. On 2026-09-05, an actual Astra parent spawned
 GPT-5.6 Luna/high, Terra/medium, and Sol/high roles with the feature enabled. All three
 completed a read-only calculation, recalled the result in a follow-up, wrote

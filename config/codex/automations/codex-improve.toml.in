@@ -18,7 +18,7 @@ Do not run other automations, publish, or change this job's runtime settings.
 
 [codex]
 bin = @CODEX@
-model = "gpt-6.1-sol"
+model = "gpt-6.2-sol"
 reasoning_effort = "high"
 service_tier = "default"
 sandbox = "danger-full-access"
