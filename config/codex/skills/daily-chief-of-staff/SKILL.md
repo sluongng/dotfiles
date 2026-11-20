@@ -191,6 +191,18 @@ later daily scan.
 
 ### Tmux task windows
 
+- On the direct systemd morning timer, a launch receipt proves the tmux pane
+  was spawned, not that Codex started. A detached pane still has a TTY, so
+  Oh My Zsh can wait at its update prompt before Codex starts and leave the
+  window marked `gathering`. If startup stalls, inspect the exact receipt
+  pane for a shell prompt before diagnosing Codex. Use the launcher's
+  per-pane `DISABLE_AUTO_UPDATE=true` override on this installation. Pass it
+  explicitly to unattended child login shells too: a shared tmux server
+  does not inherit the morning pane's environment. Keep normal interactive
+  update behavior unchanged. If shell config later sets an explicit
+  `:omz:update` mode, set that style to `disabled` for these launches
+  before sourcing Oh My Zsh instead.
+
 - Before launching anything, perform the existing-session reconciliation below.
   Recheck the topic-to-window map before each launch so another task's newly
   created window does not become a duplicate.
