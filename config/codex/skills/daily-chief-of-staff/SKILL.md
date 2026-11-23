@@ -47,11 +47,12 @@ later daily scan.
   notifications, mentions, pinned tasks, or recent-thread lists.
 - The ledger is an index, not proof of current external state. Re-open its
   source links or IDs and record a fresh `Last verified` timestamp before
-  changing an entry's status or presenting it as current. If a source is
-  unavailable, retain the task and mark verification as unavailable rather
-  than silently dropping it.
-- Update the ledger before returning the brief. Add newly discovered actions,
-  merge duplicate discoveries into the existing stable entry, refresh changed
+  changing an entry based on external state or presenting that state as current.
+  If a source is unavailable, retain the entry and mark verification as
+  unavailable. A user-directed hold or closeout does not depend on verifying
+  the external outcome.
+- In the parent agenda, update the ledger before returning the brief. Add new
+  actions, merge duplicates into the existing stable entry, refresh changed
   evidence and task routes. Move resolved work to `Done` when there is positive
   evidence that the desired external outcome occurred, or when the user explicitly
   closes the item or directs no further action, including a closeout after handing
@@ -183,7 +184,9 @@ later daily scan.
   proposing a duplicate task for the same PR, customer incident, or trip.
 - Reconcile ledger task routes with live thread status. Record the exact thread
   ID and latest outcome; remove or replace stale routes without deleting the
-  underlying action.
+  underlying action. Before ranking or relaunching a task, check the matching
+  saved result for a user-directed closeout or hold and reconcile it by stable
+  task ID, without treating it as external resolution.
 - Treat completed task output as evidence and preparation, not proof that an
   external reply, push, booking, or merge occurred.
 - Inspect recent ChatGPT threads when they contain unresolved personal,
@@ -231,9 +234,15 @@ later daily scan.
   links, latest verified evidence, concrete deliverable, validation needs,
   prior task/report route, and authority limits. Keep private briefs in the
   chief-of-staff workspace. The child owns its substantive work and answer;
-  the parent alone owns ledger/routing updates. Include the self-contained
-  result and phone-delivery requirements below in every brief. Do not ask the
-  child to run another agenda scan or recursively launch agenda tasks.
+  the parent owns ledger/routing updates. A follow-up in a child thread inherits
+  its no-ledger boundary unless the user directs a ledger or list update for
+  that item. For a local closeout or hold, record the disposition against the
+  same stable task ID in the saved result for the parent to reconcile. Do not
+  treat a local closeout as external resolution or a hold as permission to
+  relaunch.
+  Include the self-contained result and phone-delivery requirements below in
+  every brief. Do not ask the child to run another agenda scan or recursively
+  launch agenda tasks.
 - Match the brief to the next step: diagnosis/review stays bounded to that
   question; a clear local implementation task includes its relevant validation.
   Protect dirty checkouts and active writers with isolated worktrees when
