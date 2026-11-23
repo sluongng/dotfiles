@@ -47,9 +47,15 @@ their work beyond the user's request.
 ## Startup and handoff
 
 Do one bounded startup check: confirm the expected process chain, repository
-directory, inherited `EDITOR`/`VISUAL`, and that the prompt reached the intended
-TUI. Fix an immediate launch error within scope. If it is still initializing,
-report that accurately; do not wait for analysis or the first substantive result.
+directory, inherited `EDITOR`/`VISUAL`, and that the intended thread accepted
+the prompt. Look for the brief or its file reference as a submitted user
+message in the TUI or thread metadata. A running TUI, a paste, or text still
+in the composer does not prove submission. If the matching draft is visibly
+staged in the intended idle pane, submit that draft once and verify it without
+pasting it again. If delivery is ambiguous, report it as unverified rather
+than resending blindly. Fix an immediate launch error within scope. If the TUI
+is still initializing, report that accurately; do not wait for analysis or the
+first substantive result.
 
 Record the session/window, pane, repository, brief, and thread ID when readily
 available. Use supported thread metadata first; blank/truncated metadata is not
