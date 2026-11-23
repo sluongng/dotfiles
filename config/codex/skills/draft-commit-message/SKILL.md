@@ -116,6 +116,11 @@ git log --format=%s -- path/to/area | head -n 20
 - If a command, error excerpt, or validation result is essential to explain
   the problem or support a claim, include it briefly and concretely. Do not
   leave placeholders such as `<probe>` or `<failure log>` in the final text.
+  Cite a historical failure as fixed only when its evidence matches the path
+  and mechanism the change addresses. If no match is verified, explain the
+  problem with a controlled before/after result or the source-backed causal
+  path. For a prerequisite, name the later behavior that depends on it rather
+  than implying that the fix resolves a known incident.
 - When citing upstream commits to explain when behavior changed, pair the hash
   with a stable release version when that gives the reader a better sense of
   time.
