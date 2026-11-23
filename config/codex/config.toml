@@ -42,8 +42,10 @@ apply_patch_streaming_events = true
 auth_elicitation = true
 code_mode = true
 code_mode_only = false
+code_mode_tool_search = true
 concurrent_reasoning_summaries = false
 default_mode_request_user_input = false
+defer_mailbox_preemption = true
 goals = true
 hooks = true
 local_thread_store_compression = false
@@ -51,6 +53,7 @@ memories = true
 mentions_v2 = true
 prevent_idle_sleep = true
 runtime_metrics = true
+tui_extensions_statusline = true
 unified_exec = true
 
 # Historical notes/history round trips used Astra and GPT-5.6 Luna/Terra/Sol.
