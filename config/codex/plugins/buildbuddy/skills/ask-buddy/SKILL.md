@@ -158,6 +158,13 @@ deployment, logs, or metrics. Label configuration evidence separately from
 runtime verification and retain material runtime uncertainty. Live checks
 remain appropriate when the task calls for observed deployed behavior.
 
+For a requested chart-default YAML example, start from the selected chart's
+rendered configuration and add only the requested settings. Keep optional
+deployment additions separate rather than turning the snippet into a full
+custom configuration. Distinguish application YAML from Helm values and
+container arguments; state when a requested setting is only an overridable
+default rather than an enforced policy.
+
 When the task asks for a support answer or local handoff and runtime evidence
 is missing or inaccessible, prepare a source-backed conditional answer rather
 than forcing a root cause or making a speculative implementation change.
