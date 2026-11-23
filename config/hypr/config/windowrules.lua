@@ -45,7 +45,15 @@ end
 
 hl.workspace_rule({ workspace = "w[tv1-10]", gaps_out = 0, gaps_in = 0 })
 hl.workspace_rule({ workspace = "f[1]", gaps_out = 0, gaps_in = 0 })
+-- Hyprland 0.57 no longer scales special-workspace windows. Inset the tiled
+-- area on the 4K display instead, leaving floating windows and other outputs alone.
+hl.workspace_rule({
+    workspace = "s[true]m[HDMI-A-1]",
+    gaps_out = { top = 216, right = 384, bottom = 216, left = 384 },
+})
 
 hl.layer_rule({ name = "logout-dialog-animation", match = { namespace = "logout_dialog" }, animation = "slide top" })
 hl.layer_rule({ name = "waybar-animation", match = { namespace = "waybar" }, animation = "slide down" })
 hl.layer_rule({ name = "wallpaper-animation", match = { namespace = "wallpaper" }, animation = "fade 50%" })
+-- The packaged Grimblast still tries to set this through the removed keyword API.
+hl.layer_rule({ name = "screenshot-selection-no-animation", match = { namespace = "^selection$" }, no_anim = true })
