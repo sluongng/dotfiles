@@ -44,6 +44,18 @@ When that is the cause, use a per-command `GH_CONFIG_DIR` for the verified
 intended account and recheck authentication. Do not print credential contents,
 copy tokens, change persistent configuration, or silently substitute accounts.
 
+## Git credential setup
+
+When asked to set up recurring Git access, inspect the established credential
+helper and storage backend for the intended host/account without displaying
+secret values. Prefer that persistent store outside the repository; do not
+silently substitute an expiring in-memory cache for durable setup. Explain the
+backend's persistence and encryption properties, and state the lifetime if a
+temporary cache is appropriate. Cache expiry does not revoke or regenerate the
+service credential. Keep credential entry local and hidden, out of chat,
+command-line arguments, shell history, and repository files. Do not change the
+host-wide credential backend or substitute accounts as part of routine setup.
+
 ## Language
 
 Keep conversation in English unless the user requests otherwise. The language
