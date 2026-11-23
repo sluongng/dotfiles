@@ -62,6 +62,17 @@ not prove Desktop is attached or that scheduled jobs execute successfully; pair
 process evidence with recent task or job outcomes. Do not assume macOS process
 names or `caffeinate` on Linux.
 
+For browser-access failures, distinguish the Chrome extension/native host,
+the intended profile's bridge endpoint, and the app-provided authorization
+channel for this session. A failed default or legacy endpoint, or “browser
+access host is unavailable,” does not prove Chrome is closed or every profile
+is disconnected. Check current supported runtime/profile discovery before
+asking the user to reconnect or reinstall; keep personal and work profiles
+separate. Do not expose authorization values or bypass the app's access checks.
+An app or extension starting is not verified recovery: confirm access from the
+affected session, or a fresh app-created session when appropriate, with a
+read-only profile/tab check.
+
 ## Reporting
 
 Include:
