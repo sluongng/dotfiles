@@ -62,6 +62,14 @@ the local-only BuildBuddy Dev plugin.
   than obtaining broader credentials without authority.
 - Filecache or OCI reports: separate local executor state, OS behavior, isolation
   flags, and server-visible cache request data.
+- Runner-preparation probes: first resolve a representative affected action's
+  effective execution properties and container image digest. A repository
+  platform default or an image seen in nearby logs is not proof of the image
+  used by the selected actions. If that identity cannot be recovered, label
+  probes as alternate-workload measurements, not an exact reproduction. Keep
+  historical and replacement executor registrations separate, verify actual
+  host/executor identity in probe responses, and distinguish warm reuse from
+  cold image pull/unpack; fast warm probes do not rule out a cold-path stall.
 - Slow input preparation with high file-cache hit rates: trace the timer boundary
   in the affected executor version before interpreting it as network-transfer
   time. Separate input-tree metadata RPCs, directory/symlink creation, setup-limit
