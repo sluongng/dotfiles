@@ -55,6 +55,15 @@ git log --format=%s -- path/to/area | head -n 20
 
 - If one commit spans unrelated areas and no honest single prefix works,
   recommend splitting the change into multiple commits.
+- When preparing a multi-commit change, split by review purpose even within
+  one component. Keep shared, provider-neutral configuration separate from
+  provider-specific integration. For a substantial feature with useful stages,
+  prefer a minimal working foundation followed by focused feature or edge-case
+  additions. Keep required safety handling and relevant tests with the commit
+  that introduces the behavior; do not manufacture a knowingly broken initial
+  implementation to create later fix commits. For content-preserving splits,
+  verify final-tree equivalence and independently valid intermediate commits
+  using [maintain-friendly-fork](../maintain-friendly-fork/SKILL.md).
 
 3. Draft the subject as `<component>: <imperative summary>`.
 
