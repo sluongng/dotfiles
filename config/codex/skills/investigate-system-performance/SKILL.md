@@ -163,9 +163,19 @@ detail, but follow the repository's established profiler first. Verify that
 symbols, sampling frequency, build mode, and workload make the profile useful.
 
 For a distributed system, also map time and work across stages, queues, fan-out,
-retries, serialization, payload sizes, and remote dependencies. Abseil's source
-page mainly covers a single binary, so do not force a local CPU explanation onto
-a distributed latency problem.
+retries, serialization, payload sizes, and remote dependencies. When an
+optimization skips or defers work on one path, check whether the work disappears
+or moves to a follow-up RPC, another peer, or a background worker. Compare the
+relevant resource costs per completed operation at matched load. Abseil's
+source page mainly covers a single binary, so do not force a local CPU
+explanation onto a distributed latency problem.
+
+When CPU and network transfer are separate objectives, report CPU by component
+and bytes by actual route and hop. Compare cache states where they change the
+route's cost. Include attributable follow-up reads; a smaller initial response
+may only move bytes to a later RPC. State any attribution gaps.
+State what each counter measures: method-level compressed payload, physical
+traffic per hop, and logical bytes counted for usage are not interchangeable.
 
 When the CPU profile is flat, use the flat-profile playbook in the reference.
 
