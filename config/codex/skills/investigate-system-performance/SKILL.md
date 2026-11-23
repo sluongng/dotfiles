@@ -53,6 +53,11 @@ Record:
 - correctness, API, complexity, memory, and rollout constraints
 - the success threshold or budget
 
+When the task continues a known experiment, locate its revision, runner,
+fixtures, and results before building a new probe. Reuse the parts that still
+match the question, preserve the original, and add controls for what the earlier
+experiment did not cover.
+
 For comparisons, verify whether each candidate has a runnable implementation
 and record its readiness. A design document supports hypotheses, not measured
 comparative results. If a candidate does not exist or cannot run, distinguish
@@ -116,6 +121,13 @@ Prefer a ladder of increasing fidelity:
 
 If two levels disagree, investigate the benchmark model. Do not average away
 the disagreement.
+
+For a data-format change bundled with a library upgrade, compare both formats
+on the same library version when possible. Use identical stored bytes for a
+reader-only control, and verify the format actually read instead of inferring
+it from a setting that governs new writes. For codec-only probes, match the
+caller's codec implementation and settings or label the substitution. Separate
+codec time and encoded size from measured transfer and end-to-end results.
 
 When a proposed timeout or retry budget lacks a trustworthy production latency
 baseline, separate behavior-preserving latency instrumentation from the budget
