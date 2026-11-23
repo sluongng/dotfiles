@@ -1,6 +1,6 @@
 ---
 name: dev-review-loop
-description: "Finish a coding task with independent Codex and Claude Code reviews and fixes when the user requests review loops before committing."
+description: "Finish a coding task with independent Codex, Claude Code, and Antigravity reviews when the user requests review loops before committing."
 ---
 
 # Dev Review Loop
@@ -8,22 +8,22 @@ description: "Finish a coding task with independent Codex and Claude Code review
 ## Goal
 
 Finish the current development task in the main thread, validate it, run
-independent clean-room reviews of the full branch diff with both Codex and
-Claude Code, fix review findings, and repeat until the required reviews have no
-actionable findings. Commit only after the review loop is clean, with the
-Claude usage-limit exception below permitting Codex-only completion.
+independent clean-room reviews of the full branch diff with Codex, Claude Code,
+and Antigravity, fix review findings, and repeat until the required reviews
+have no actionable findings. The Claude usage-limit exception below still
+requires clean Codex and Antigravity reviews before committing.
 
 ## Preconditions
 
-- Run this workflow from Codex. Claude Code is an external reviewer, not the
-  orchestrator; do not replace the configured Codex reviewer with a Claude
-  subagent.
+- Run this workflow from Codex. Claude Code and Antigravity are external
+  reviewers, not orchestrators or substitutes for the Codex reviewer.
 - Respect current system and developer instructions. Use subagents only when
   they are allowed and the user has requested this workflow.
-- Keep all implementation work in the main thread. Both reviewers review only.
-- Check that the `claude` CLI is available and authenticated. If either reviewer
-  cannot complete, report the blocker, except for the Claude usage-limit
-  exception below. Never silently omit a reviewer or call a failed review clean.
+- Keep all implementation work in the main thread. All reviewers are read-only.
+- Check that the `claude` and `agy` CLIs are available and can authenticate.
+  Antigravity uses the read-only Linux wrapper below. If a required reviewer
+  cannot complete, report the blocker. Never silently omit a reviewer or call
+  a failed review clean.
 - Preserve unrelated user changes. Do not stage, revert, or rewrite files that
   are outside the task.
 - If the target branch is unclear, infer it from PR metadata, upstream tracking,
@@ -63,7 +63,7 @@ Use the correct diff form for the current state:
 - Review the total intended change, not only the last commit.
 
 For a stack, record the ordered layer heads and each layer's exact base. Give
-both reviewers the adjacent-layer diffs and intermediate trees as well as the
+all reviewers the adjacent-layer diffs and intermediate trees as well as the
 final combined diff. Reverts and later reapplications can cancel out in the
 combined diff while leaving a broken intermediate PR. Review each layer's
 correctness and dependency/validation requirements, not only the final tree.
@@ -76,35 +76,38 @@ the user request. Follow local style and existing abstractions.
 Run validation appropriate to the affected behavior and required repository
 checks. Broaden testing when a failure or unresolved risk warrants it.
 
-3. Launch two independent clean-room reviews.
+3. Launch independent clean-room reviews.
 
-For each round, run these reviewers in parallel when possible, unless the
-Claude usage-limit exception is already in effect:
+For each round, run the required reviewers in parallel when possible. Use the
+current daily model selection for each harness:
 
 - **Codex:** spawn one `reviewer` subagent with `fork_turns="none"` and a
   self-contained brief. Use the role's configuration from
   `config/codex/agents/reviewer.toml` in the dotfiles repo, without model or
   reasoning effort overrides.
-- **Claude Code:** start a fresh non-interactive `claude` process in the repo,
-  using its default configuration. Do not use `--continue` or `--resume`.
+- **Claude Code:** start a fresh non-interactive `claude` process in the repo
+  with its normal model and effort settings. Do not use `--continue` or
+  `--resume`. Skip Claude only under the usage-limit exception below.
+- **Antigravity (`agy`):** select the latest Gemini Neon (High) model available
+  to the current account from `agy models`. Use the standalone Neon High model,
+  not Orchestrator (Neon), another effort level, or the scout wrapper's default.
+  Run a fresh review through the read-only `agy-consult` wrapper.
 
-Let Codex's reviewer-role configuration and Claude Code's normal configuration,
-both managed by the dotfiles repo, select their settings. Do not hardcode models,
-reasoning effort, permissions, tools, or integrations in this skill or override
-them in review invocations. Future dotfiles configuration changes should apply
-without editing this workflow.
+Read the harness configuration and live model catalog at run time rather than
+pinning model versions here. Do not switch accounts, bypass permissions, or
+silently fall back to another model to get a review to run.
 
-Give both reviewers the same task, exact merge base, intended file scope, and
-current total diff. Keep the reviewed tree unchanged until both finish. Do not
+Give every reviewer the same task, exact merge base, intended file scope, and
+current total diff. Keep the reviewed tree unchanged until all finish. Do not
 pass implementation rationale, suspected bugs, desired outcomes, or the other
-reviewer's findings except where needed to understand the task.
+reviewers' findings except where needed to understand the task.
 
 Record HEAD, index/worktree diffs, and intended untracked file contents before
-the round and verify they are unchanged afterward. If either reviewer changes
+the round and verify they are unchanged afterward. If a reviewer changes
 them, stop and inspect the unexpected changes; do not declare the round clean
 or automatically discard the changes.
 For a stack, freeze and verify every reviewed layer head, not just the checked-out
-HEAD. Include the stack bases, heads and per-layer scope in both review briefs.
+HEAD. Include the stack bases, heads, and per-layer scope in every review brief.
 
 Use a shared prompt shaped like:
 
@@ -135,24 +138,48 @@ reasoning. If there are no actionable findings, say that clearly and mention
 residual test risk.
 ```
 
-For Claude Code, save the brief and full diff (`git diff <merge-base>`, scoped
-only when needed to exclude unrelated work), plus intended untracked file
-contents, in a temporary input file outside the repo:
+Save a shared review packet with the brief, full diff (`git diff <merge-base>`,
+scoped only when needed to exclude unrelated work), intended untracked file
+contents, and any stack diffs in a private temporary directory outside the
+repo and outside `/tmp`. The Antigravity wrapper masks `/tmp`; a directory
+created with `mktemp -d` under the user's cache directory works for all three
+reviewers. Give Codex the brief and packet path. Feed the packet to Claude:
 
 ```bash
 cd <repo-path>
 claude --print < <review-input-file> > <claude-review-output-file>
 ```
 
-Keep the output file outside the repo too. Allow the process to finish, using
-the execution tool's session/wait mechanism when it yields a running process;
-do not treat a still-running review as a failed or completed one. Check the exit
-status and read its result; authentication errors, tool denials that prevent
-review, and incomplete output are blockers, not findings-free reviews, except
-for an explicit Claude usage-limit result as described below. The
-read-only review assignment does not authorize edits or external writes,
-regardless of the tools and permissions available through the default
-configuration.
+For Antigravity, copy the shared brief to a separate prompt file and tell it
+to read the packet by absolute path. Do not embed the full diff in the
+wrapper's prompt argument; it may exceed the OS command-line size limit.
+Select the newest versioned Neon High entry from the live catalog:
+
+```bash
+agy_models=$(agy models) || exit 1
+agy_model=$(printf '%s\n' "$agy_models" \
+  | awk '$1 ~ /^gemini-[0-9]+(\.[0-9]+)*-neon-high$/ {print $1}' \
+  | LC_ALL=C sort -V | tail -n 1)
+if [ -z "$agy_model" ]; then
+  printf '%s\n' 'No Gemini Neon (High) model in the agy catalog.' >&2
+  exit 1
+fi
+python3 ~/.codex/skills/agy-consult/scripts/agy_consult.py \
+  --repo <repo-path> --name dev-review-loop --model "$agy_model" \
+  --no-contract --prompt-file <agy-brief-file>
+```
+
+The shared review brief replaces the wrapper's scout prompt, not its
+containment. Read `response.md` and check `result.json` and `stderr.log` in
+the wrapper's reported artifact directory. Do not retry outside the wrapper
+if containment fails.
+
+Keep output files outside the repo. Let each review finish and check its
+result; wait on yielded processes rather than treating them as failed or
+complete. Authentication errors, tool denials that prevent review, and
+incomplete output are blockers, not clean reviews, except for the Claude
+usage-limit exception below. A read-only review never authorizes edits or
+external writes.
 
 **Claude usage-limit exception**
 
@@ -162,31 +189,30 @@ Record the error and reset time if reported; mark the review as skipped or
 incomplete due to the limit, not clean. Do not wait for the reset, repeatedly
 retry, or switch accounts or models unless the user requests it.
 
-Codex must still complete a clean review of the final tree, and all valid
-findings from any earlier completed Claude reviews must be resolved. After
-fixes, repeat the Codex review; an already clean Codex review may be reused if
-the verified tree is unchanged. Once those requirements and normal validation
-are satisfied, continue to committing and the authorized handoff without
-requiring another Claude review or additional user confirmation.
+Codex and Antigravity must still complete clean reviews of the final tree, and
+all valid findings from earlier completed Claude reviews must be resolved.
+After fixes, repeat both remaining reviews; reuse a clean result only if the
+verified tree is unchanged. Once those requirements and normal validation are
+satisfied, continue to committing and the authorized handoff without requiring
+another Claude review or additional user confirmation.
 
 This exception does not cover authentication failures, tool denials, crashes,
-unexplained incomplete output, or a failed Codex review; those remain blockers.
+unexplained incomplete output, or a failed Codex or Antigravity review.
 
 4. Triage review findings.
 
-After the reviews finish, or Claude is skipped under the usage-limit exception:
+After all required reviews finish:
 
 - Combine and deduplicate their findings, retaining reviewer attribution.
 - Validate each finding against the live code.
 - Fix all valid findings in the main thread.
 - If a finding is invalid, document the reason briefly.
 - Rerun relevant formatting and tests after fixes.
-- Do not let either reviewer patch the code.
+- Do not let reviewers patch the code.
 
-Repeat both clean-room reviews after every fix round, or Codex alone when the
-Claude usage-limit exception applies. Continue until the required reviews of
-the same final tree report no actionable findings, with any disputed findings
-explicitly resolved below.
+Repeat all required clean-room reviews after every fix round. Continue until
+they report no actionable findings on the same final tree, with any disputed
+findings explicitly resolved below.
 
 If the same disputed finding repeats, resolve it explicitly with source
 evidence. If progress is blocked by missing requirements or an untestable
@@ -244,9 +270,9 @@ git log -1 --oneline
 Report:
 
 - what changed
-- review-loop result and number of paired review rounds, with each reviewer's
-  outcome and the models used when reported; distinguish Codex-only rounds and
-  any Claude review skipped or incomplete because of a usage limit
+- review-loop result and number of review rounds, with each harness's outcome
+  and model when available; distinguish a Claude review skipped or incomplete
+  because of a usage limit
 - validation commands and outcomes
 - final commit hash and subject
 - any residual risk or skipped validation
