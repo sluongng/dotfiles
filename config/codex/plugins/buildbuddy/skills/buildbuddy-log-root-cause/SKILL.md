@@ -46,6 +46,20 @@ the local-only BuildBuddy Dev plugin.
   `allowed_rpc` or capability checks rather than inferring from role names.
 - Cache proxy behavior: trace `FindMissing`, `BatchUpdateBlobs`, bytestream
   writes, remote downloader paths, and request metadata forwarding explicitly.
+- Missing CAS blob: when a digest is available and a read is authorized, check
+  current availability early with `bb download` or `ByteStream.Read`, rather
+  than relying only on backing-store listings or log searches. Use the intended
+  repository's configured credentials without printing them; check for an
+  environment override and verify the endpoint, instance, digest function, and
+  credential group/partition. An auth failure is not a miss, and a miss with
+  another group's key does not establish absence in the intended scope. For
+  chunked blobs, distinguish the whole blob, group-scoped manifest, and chunks;
+  use supported chunk APIs where useful without assuming endpoint sharing
+  makes manifests cross-group. Report RPC status and bytes/hash separately: a
+  failed download piped to a hasher can produce the empty-input hash. A current
+  read result does not establish whether the original upload succeeded or why
+  data disappeared. If scoped access is unavailable, report that gap rather
+  than obtaining broader credentials without authority.
 - Filecache or OCI reports: separate local executor state, OS behavior, isolation
   flags, and server-visible cache request data.
 - Slow input preparation with high file-cache hit rates: trace the timer boundary
