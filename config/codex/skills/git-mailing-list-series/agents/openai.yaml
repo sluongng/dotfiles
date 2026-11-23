@@ -1,0 +1,4 @@
+interface:
+  display_name: "Git Mailing List Patch Series"
+  short_description: "Design reviewable patch series for the Git mailing list"
+  default_prompt: "Use $git-mailing-list-series to assess this Git topic and design or reroll a reviewable, unsent patch series."
