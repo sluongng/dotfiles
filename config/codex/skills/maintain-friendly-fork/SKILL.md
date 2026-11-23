@@ -146,6 +146,13 @@ local commits.
    contain one or more commits. Every commit must build and test on its own and
    should leave the tree in a sensible intermediate state.
 
+   Choose boundaries around distinct reviewer decisions and the intended final
+   design, not the order in which the implementation evolved. Fold temporary
+   API or implementation stages into the introducing commit when later commits
+   substantially replace them, while preserving independently useful feature,
+   compatibility, and integration steps. Prefer cohesive review units over an
+   arbitrary commit-count target.
+
    Honor user-provided topic anchors first. If an anchor is too large, split it
    into smaller subtopics with stable prefixes instead of flattening it. For
    example, a broad client topic may become transport, cache, chunking, and
