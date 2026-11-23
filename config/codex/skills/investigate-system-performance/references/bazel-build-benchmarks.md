@@ -108,8 +108,13 @@ sum overlapping remote-action or shard durations as client elapsed time.
 ## Keep failed attempts and scope visible
 
 Preserve failed or protocol-invalid attempts separately from valid measurements
-and disclose exclusions and their reasons. Report command failures separately
-from failed test executions: replaying a cached failure is not a new execution.
+and disclose exclusions and their reasons. When one arm fails or required
+outcomes differ, lead with the invalid comparison before presenting paired
+timings or a graph. Label affected plots diagnostic-only and do not report a
+successful end-to-end speedup; complete captures and matching root identities
+do not establish matching outcomes. Keep independently valid comparisons
+separate. Report command failures separately from failed test executions:
+replaying a cached failure is not a new execution.
 If a replacement measurement is warranted within the requested run budget,
 repeat the whole affected cell with the same source, workload, flags, concurrency,
 cache protocol, and timing definition. Do not filter failing tests or enlarge
