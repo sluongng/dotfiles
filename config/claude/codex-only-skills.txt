@@ -11,5 +11,6 @@ codex-local-audit
 daily-chief-of-staff
 dev-review-loop
 organize-codex-threads
+tmux-reboot-recovery
 tmux-task-windows
 upgrade-codex-stack
