@@ -22,9 +22,9 @@ other defects found during the audit. An enabled timer does not prove a
 successful build, installation, or runtime activation. This inspection is
 read-only; it does not authorize triggering or changing the scheduler.
 
-Check both the top-level npm `alpha` dist-tag for `@openai/codex` and the
-platform-specific Linux dist-tag, then verify the matching official GitHub
-release includes the Linux musl package and responses API proxy. A platform
+Check `alpha` and `alpha-linux-x64` on the same `@openai/codex` npm package,
+then verify the matching official GitHub release includes the Linux musl
+package and responses API proxy. A platform
 build can publish before the top-level tag moves. Validate that newer build in
 isolation if its assets are complete, but record it separately from the release
 eligible for the fixed installer. Do not replace the installer's ready pointer

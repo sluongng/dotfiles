@@ -72,6 +72,14 @@ socket. Distinguish it from the App-bundled Local server and SSH
 `codex app-server proxy` processes. `codex app-server daemon version` can prove a
 server is reachable without proving that systemd owns it.
 
+The CLI can start its own managed daemon while the systemd service is not yet
+running. If the unit reports `app-server control socket is already in use`,
+check whether the graphical environment delayed the unit, then identify the
+actual owner and check Relay independently. Even a same-version daemon can own
+the socket outside systemd with Relay disabled. For an intentional TUI
+attachment to the existing shared server, use `codex --remote unix://` rather
+than relying on implicit daemon startup.
+
 With the desktop App running, also verify that the launcher environment contains
 `CODEX_APP_SERVER_USE_LOCAL_DAEMON=1` and that there is no persistent child such
 as `/usr/lib/chatgpt/resources/codex ... app-server`. A short-lived bundled
@@ -116,10 +124,12 @@ report the blocker separately from installation status.
 1. Inventory active turns, SSH proxies, relay state, the exact socket owner, its
    executable, parent process, and cgroup.
 2. Do not interrupt the server while a remote turn is active.
-3. If `codex app-server daemon stop` reports that the server is not managed, do
-   not retry it blindly. Resolve the exact unmanaged PID and confirm that it owns
-   the shared socket.
-4. Gracefully terminate only that exact process after active work is clear.
+3. If a CLI-managed daemon owns the socket, stop it with
+   `codex app-server daemon stop` only after the idle check passes. This is
+   different from stopping the systemd unit. Verify the socket owner has exited.
+4. If the owner is not CLI-managed, do not retry the daemon stop command.
+   Confirm the exact unmanaged PID owns the socket and gracefully terminate only
+   that process after the idle check passes.
 5. Start or restart `codex-remote-control.service` as authorized.
 6. Verify that the service's new `MainPID` owns the socket and that no second
    authoritative external server remains.
@@ -134,6 +144,13 @@ during replacement. Check local socket health separately, look for another live
 server, and wait with bounded backoff for a connected journal event. Do not use
 an extra long-lived `codex remote-control --json` process as the sole health
 probe because it can itself establish or compete for relay ownership.
+
+Do not use `codex app-server daemon enable-remote-control` as a live repair
+while turns are active: changing the managed daemon's saved Relay setting can
+restart it. On a release that supports ephemeral `remoteControl/enable`, that
+RPC can restore already-configured Relay on the verified current socket without
+moving tasks or changing future starts. Recheck the PID and Relay status after
+the call, and record systemd ownership as deferred until a guarded handoff.
 
 Never recover ownership by editing `state_5.sqlite`, the App's LevelDB, or
 `app.asar`; deleting lock files without proving they are stale; starting another
