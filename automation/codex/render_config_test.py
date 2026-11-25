@@ -105,7 +105,8 @@ esac
 [tui]
 session_picker_view = "comfortable"
 screen_reader_detection_done = false
-fullscreen_transcript = true
+alternate_screen = "never"
+fullscreen_transcript = false
 
 [desktop]
 open_fullscreen = true
@@ -124,7 +125,8 @@ enabled = true
         )
         self.assertEqual(config["tui"]["session_picker_view"], "comfortable")
         self.assertIs(config["tui"]["screen_reader_detection_done"], False)
-        self.assertFalse(config["tui"]["fullscreen_transcript"])
+        self.assertEqual(config["tui"]["alternate_screen"], "always")
+        self.assertTrue(config["tui"]["fullscreen_transcript"])
         self.assertEqual(config["tui"]["model_availability_nux"]["gpt-6.1-sol"], 4)
         self.assertEqual(config["tui"]["model_availability_nux"]["gpt-6-astra"], 4)
         self.assertTrue(config["desktop"]["open_fullscreen"])
