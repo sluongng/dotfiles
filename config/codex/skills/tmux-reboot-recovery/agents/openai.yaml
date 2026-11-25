@@ -1,0 +1,4 @@
+interface:
+  display_name: "Tmux Reboot Recovery"
+  short_description: "Save and restore tmux, Codex, and editor sessions"
+  default_prompt: "Use $tmux-reboot-recovery to save my current sessions before reboot, or resume them after reboot."

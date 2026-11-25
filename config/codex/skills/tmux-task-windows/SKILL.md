@@ -101,17 +101,9 @@ window name and route. Never close or replace another running task's window.
 
 ## Reboot snapshots and restoration
 
-For a requested tmux reboot snapshot, record pane layouts, directories and exact
-Codex thread IDs. Distinguish editors inside panes from standalone desktop
-processes. Finding a standalone editor process is not evidence that restoring
-tmux should create another terminal window; preserve its state separately and
-reopen it only when it belongs to the requested workspace restoration.
-
-On restore, reconcile the snapshot with live windows and reuse any already
-resumed thread instead of starting a duplicate. Reopen saved conversations
-without submitting prompts or replaying commands. Explain that conversation
-and editor state are recoverable, not process memory or in-flight work. Report
-an isolated layout/editor restore check separately from an actual reboot test.
+Use [tmux-reboot-recovery](../tmux-reboot-recovery/SKILL.md) to save tmux and
+editor state before reboot or restore saved conversations afterward. Use
+this skill separately for new independent tasks requested alongside recovery.
 
 ## Change directory for subsequent panes
 
