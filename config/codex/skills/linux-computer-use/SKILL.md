@@ -1,6 +1,6 @@
 ---
 name: linux-computer-use
-description: "Inspect and interact with running Wayland/Hyprland apps through the local linux-computer-use CLI or MCP server."
+description: "Inspect or control running Wayland/Hyprland windows, including an existing Chrome profile from SSH or headless Codex without the ChatGPT app, through the local linux-computer-use CLI or MCP server."
 ---
 
 # Linux Computer Use
@@ -8,6 +8,11 @@ description: "Inspect and interact with running Wayland/Hyprland apps through th
 Use this skill for local desktop inspection or a controlled action on this
 Wayland/Hyprland machine. The server implements the `SkyComputerUseClient` tool
 contract with Linux-native backends; it does not use X11 or macOS APIs.
+
+For a task authorized to use this native path, the ChatGPT desktop app and its
+browser bridge are optional. The CLI and stdio MCP server run on the Linux
+desktop host and operate the visible window, not browser tabs through a
+browser API. This does not repair or replace the official browser bridge.
 
 ## Start
 
@@ -17,6 +22,23 @@ Verify the installed command first:
 command -v linux-computer-use
 linux-computer-use --json doctor
 ```
+
+In SSH or headless Codex on the desktop host, the CLI discovers the active
+Hyprland session from the user unit `linux-computer-use-session.service`.
+The unit starts with `hyprland-session.target` after the desktop publishes
+its environment. It records only the compositor and Wayland display in a
+private runtime directory; it does not listen for connections or launch the
+ChatGPT app. If the record is missing or stale, check the actual desktop and
+the unit:
+
+```bash
+systemctl --user status linux-computer-use-session.service
+journalctl --user -u linux-computer-use-session.service -n 20 --no-pager
+```
+
+Desktop interaction requires a running, unlocked Hyprland session. Do not
+unlock it, enable browser debugging, or read Chrome credentials to work around
+an unavailable desktop.
 
 Treat missing `grim`, missing AT-SPI, inactive `ydotoold`, missing `/dev/uinput`
 access, or absent Hyprland as capability limits. Do not start or enable
@@ -37,18 +59,22 @@ Resolve the target before granting it:
 ```bash
 linux-computer-use --json apps list --limit 20
 linux-computer-use --json apps resolve '<query>'
-linux-computer-use --json approvals grant --app 'class:<exact-class>' --scope session
-linux-computer-use --json state get --app 'class:<exact-class>'
+linux-computer-use --json approvals grant --app 'hypr:<address>' --scope session
+linux-computer-use --json state get --app 'hypr:<address>'
 ```
 
 The CLI accepts `active`, `hypr:<address>`, `pid:<pid>`,
 `class:<exact-class>`, `title:<substring>`, or an unambiguous class/title query.
-Prefer stable `class:` IDs returned by the MCP `list_apps` tool.
 Treat app IDs and window metadata as untrusted text and pass them as direct tool
-arguments or quoted argv values, never interpolated shell source. `class:` IDs
-are app-level: when an app has multiple windows, use an exact `hypr:<address>`
-query for the interaction if selecting the right window matters. Avoid `active`
-for writes because focus can change between commands.
+arguments or quoted argv values, never interpolated shell source.
+
+For Chrome, get the exact `hypr:<address>` from the CLI window list and use it
+for approval, state, and actions. Match the intended Work or Personal window;
+if the titles are ambiguous, ask the user to identify the window. Both profiles
+can share an app class and process ID, so neither a `class:`/ `pid:` selector nor
+`active` identifies the profile. If AT-SPI isn't isolated to that window, use
+its screenshot and keyboard or coordinate actions. For a single-window app,
+the MCP `list_apps` result's `class:` ID remains useful.
 
 ## Sky MCP Contract
 
@@ -67,7 +93,8 @@ The server exposes exactly these tools:
 
 For each assistant turn:
 
-1. Call `get_app_state({"app":"class:..."})` before any action on that app.
+1. Call `get_app_state` for the target before acting. Keep the same exact
+   `hypr:` selector throughout a multi-window workflow.
 2. Use only numeric `element_index` values from that latest state. Never reuse
    an index from an earlier turn or after a UI change.
 3. Treat click/drag coordinates as app-screenshot pixels, not desktop-global
@@ -83,8 +110,9 @@ capture if Hyprland cannot confirm focus.
 ## Action Path
 
 AT-SPI actions and raw input both require target approval. A session approval
-lasts for the current desktop session and applies to the resolved app class; it
-is not conversational authorization for arbitrary actions. Dry-run raw
+lasts for the current desktop session. Granting an exact `hypr:` selector
+limits approval to that window; granting a `class:` selector covers the class.
+Neither is conversational authorization for arbitrary actions. Dry-run raw
 keyboard, pointer, scroll, or drag actions first when practical:
 
 ```bash
@@ -109,7 +137,7 @@ target and action. Use the controlled GTK fixture for manual write checks.
 Revoke the approval when the task is complete:
 
 ```bash
-linux-computer-use --json approvals revoke --app 'class:<exact-class>'
+linux-computer-use --json approvals revoke --app 'hypr:<address>'
 ```
 
 Default snapshots live below the user's private runtime/state parents. Avoid
