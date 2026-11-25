@@ -1,0 +1,17 @@
+[Unit]
+Description=Publish the active Hyprland session for local computer use
+After=graphical-session.target
+PartOf=graphical-session.target
+ConditionEnvironment=HYPRLAND_INSTANCE_SIGNATURE
+ConditionEnvironment=WAYLAND_DISPLAY
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/linux-computer-use session publish
+RemainAfterExit=yes
+RuntimeDirectory=linux-computer-use-session
+RuntimeDirectoryMode=0700
+UMask=0077
+
+[Install]
+WantedBy=hyprland-session.target
