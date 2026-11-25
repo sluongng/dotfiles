@@ -1,6 +1,6 @@
 ---
 name: linux-computer-use
-description: "Inspect or control running Wayland/Hyprland windows, including an existing Chrome profile from SSH or headless Codex without the ChatGPT app, through the local linux-computer-use CLI or MCP server."
+description: "Inspect or control running Wayland/Hyprland windows through the local linux-computer-use CLI or MCP server; use browser-native tools for Chrome unless the user requests desktop input."
 ---
 
 # Linux Computer Use
