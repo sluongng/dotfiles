@@ -102,7 +102,7 @@ Nice=10
 TimeoutStartSec=2h
 Environment=CODEX_HOME={unit_arg(home / '.codex')}
 ExecStartPre={prefix} prepare
-ExecStartPost={prefix} finish --result {unit_arg(home / '.local/state/codex-automaton/codex-improve/last-message.md')}
+ExecStartPost={prefix} finish
 ExecStopPost=-/usr/bin/python3 {unit_arg(scripts / 'notify.py')} --state-dir {unit_arg(state)} --service-result ${{SERVICE_RESULT}}
 ''',
         'codex-improvement-check@.service': f'''[Unit]
@@ -123,7 +123,6 @@ ExecStart={legacy_prefix} check %i
     template = (source / 'config/codex/automations/codex-improve.toml.in').read_text()
     replacements = {
         '@SOURCE@': json.dumps(str(source)),
-        '@SCHEMA@': json.dumps(str(state / 'retrospective/run/result.schema.json')),
         '@CODEX@': json.dumps(shutil.which('codex') or '/usr/bin/codex'),
         '@PROMPT_PATH@': str(state / 'retrospective/run/prompt.md'),
     }

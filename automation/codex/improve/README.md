@@ -27,8 +27,9 @@ There is **no event queue, priority heuristic, sampling quota, or three-candidat
 cap**. Large transcripts can be read in chunks, but the run must cover all
 captured chats. The two-hour service ceiling bounds execution, not coverage:
 failure, partial coverage, or timeout retains the snapshot and leaves the last
-completed bookmark unchanged. A retry resumes that same captured window; activity
-after its capture belongs to the next window. The completion receipt checks the
+completed bookmark unchanged. A retry resumes that same captured window, but
+must write a fresh private `retrospective/run/result.json`; activity after the
+capture belongs to the next window. The completion hook checks the receipt's
 exact chat IDs, records changed-file hashes and validation, and only then
 advances the bookmark. This verifies reported coverage, not every model reading.
 
@@ -45,7 +46,9 @@ of behavioral improvement; subsequent chats provide recurrence evidence.
 Private captured chats, manifests, receipts, and the bookmark live under
 `~/.local/state/codex-improve/retrospective/`. Aton keeps execution history under
 `~/.local/state/codex-automaton/codex-improve/`. Neither belongs in Git.
-`~/.local/state/codex-improve/latest.md` is the readable last completed report.
+The Codex thread ends with a Markdown report; Aton saves that same report as
+`last-message.md`. `~/.local/state/codex-improve/latest.md` is the last report
+backed by a completed and validated receipt.
 Desktop notices report applied changes or failures; no-change runs stay quiet.
 
 ```sh

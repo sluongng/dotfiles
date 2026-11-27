@@ -50,15 +50,25 @@ or an active writer prevents completion, report failure rather than claim full
 coverage; the host retains the snapshot and does not advance the bookmark.
 For a retry, inspect existing edits and avoid duplicating a prior partial fix.
 
-Return only JSON matching the supplied schema. Use the exact `run_id`. Set
-`outcome: completed` only after finishing coverage, edits, and validation, and
-list ALL captured chat IDs in `reviewed_chat_ids`. Otherwise return
-`outcome: incomplete`, list only covered chats, and explain the blocker;
-the host will fail the run without advancing the bookmark. `changed_files` contains absolute
-paths of files actually changed by this run, not planned edits. State meaningful
-validation results and unrun checks. Include up to twenty concise assessments
-of the strongest leads, citing captured chat IDs. For a no-change run, explain
-why the strongest leads do not need an edit; an empty window needs no invented
-assessment. The deterministic completion hook advances the window only after
-validating full chat coverage. Changes are not proof of behavioral improvement;
-look for recurrence in later windows and distinguish absent evidence from success.
+Write the machine receipt to `result.json` beside this prompt and its
+`result.schema.json`. The receipt must contain only JSON matching that schema.
+Do not update the watermark or invoke the completion hook yourself. Use the
+exact `run_id`. Set `outcome: completed` only after finishing coverage, edits,
+and validation, and list ALL captured chat IDs in `reviewed_chat_ids`. Otherwise
+set `outcome: incomplete`, list only covered chats, and explain the blocker;
+the host will fail the run without advancing the bookmark. `changed_files`
+contains absolute paths of files actually changed by this run, not planned
+edits. State meaningful validation results and unrun checks. Include up to
+twenty concise assessments of the strongest leads, citing captured chat IDs.
+For a no-change run, explain why the strongest leads do not need an edit; an
+empty window needs no invented assessment. The completion hook advances the
+window only after validating full chat coverage. Changes are not proof of
+behavioral improvement; look for recurrence in later windows and distinguish
+absent evidence from success.
+
+After writing the receipt, give a concise final report in Markdown, not JSON.
+Lead with whether the review finished and how many chats were covered. Summarize
+what changed and why, link to the changed files, and report validation results
+and any blockers. For a no-change run, briefly explain why. Keep raw chat IDs,
+receipt fields, and hashes out of this report. The host checks and records the
+receipt after your turn ends; do not claim that it has already done so.
