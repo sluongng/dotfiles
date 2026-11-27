@@ -27,11 +27,12 @@ local rules = {
     { name = "floating-workspace-decoration", match = { float = true, workspace = "w[fv1-10]" }, border_size = 2, border_color = colors.light_blue, rounding = 8 },
     { name = "tiled-workspace-decoration", match = { float = false, workspace = "f[1-10]" }, border_size = 3, rounding = 4 },
     { name = "app-workspace-ghostty", match = { class = [[^com\.mitchellh\.ghostty$]] }, workspace = "1 silent", no_initial_focus = true, suppress_event = "activate activatefocus" },
-    { name = "app-workspace-chrome", match = { class = [[^google-chrome$]] }, workspace = "2 silent", no_initial_focus = true, focus_on_activate = true },
+    { name = "app-workspace-chrome", match = { class = [[^google-chrome$]] }, workspace = "2", focus_on_activate = true },
     { name = "app-workspace-slack", match = { class = [[^slack$]] }, workspace = "3 silent", fullscreen = true, no_initial_focus = true, suppress_event = "activate activatefocus" },
     { name = "app-workspace-discord", match = { class = [[^discord$]] }, workspace = "4 silent", no_initial_focus = true, suppress_event = "activate activatefocus" },
     { name = "app-workspace-steam", match = { class = [[^steam$]] }, workspace = "6 silent", no_initial_focus = true, suppress_event = "activate activatefocus" },
-    { name = "app-workspace-slay-the-spire-2", match = { class = [[^Slay the Spire 2$]] }, workspace = "6 silent" },
+    { name = "app-workspace-deadlock", match = { initial_class = [[^steam_app_1422450$]] }, workspace = "6 silent", fullscreen = true },
+    { name = "app-workspace-slay-the-spire-2", match = { initial_class = [[^Slay the Spire 2$]] }, workspace = "6 silent", fullscreen = true },
     { name = "chatgpt-xwayland-passive", match = { class = [[^Chatgpt$]] }, no_blur = true, no_initial_focus = true, focus_on_activate = false, suppress_event = "activate activatefocus" },
     -- Match both the legacy repackaged app and the official Linux ChatGPT app.
     -- `float` keeps this rule scoped to the pet overlay, not the tiled main window.
