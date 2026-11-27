@@ -64,9 +64,9 @@ class RetrospectiveTest(unittest.TestCase):
                  "reviewed_chat_ids": [x["id"] for x in run["chats"]], "changed_files": [],
                  "validation": "No changes required; existing instructions cover the evidence", "assessments": []}
         value.update(updates)
-        path = self.base / "result.json"
+        path = Path(run["prompt"]).with_name("result.json")
         path.write_text(json.dumps(value))
-        return str(path)
+        return path
 
     def test_all_chats_without_batch_cap_and_complete_receipt(self):
         for i in range(205):
@@ -78,7 +78,8 @@ class RetrospectiveTest(unittest.TestCase):
         self.assertEqual(run["counts"], {"chats": 205, "messages": 410})
         changed = self.source / "AGENTS.md"
         changed.write_text("New instruction\n")
-        receipt = self.cli("finish", "--result", self.result(run, changed_files=[str(changed)]))
+        self.result(run, changed_files=[str(changed)])
+        receipt = self.cli("finish")
         self.assertEqual(receipt["changed_files"], [{"path": str(changed), "sha256": retro.hashlib.sha256(changed.read_bytes()).hexdigest()}])
         status = self.cli("status")
         self.assertEqual(status["watermark"], run["through"])
@@ -160,13 +161,37 @@ class RetrospectiveTest(unittest.TestCase):
         self.assertEqual(retry["run_id"], run["run_id"])
         self.assertEqual(Path(retry["chats"][0]["path"]).read_bytes(), original)
         for ids in ([], ["unknown"], ["root", "root"]):
-            self.cli("finish", "--result", self.result(run, reviewed_chat_ids=ids), success=False)
+            self.result(run, reviewed_chat_ids=ids)
+            self.cli("finish", success=False)
             self.assertIsNone(self.cli("status")["watermark"])
-        self.cli("finish", "--result", self.result(run))
+        self.result(run)
+        self.cli("finish")
         next_run = self.cli("prepare", now=NOW + 2)
         self.assertNotEqual(next_run["run_id"], run["run_id"])
         self.assertEqual(next_run["since"], run["through"])
         self.assertEqual(next_run["counts"], {"chats": 1, "messages": 1})
+
+    def test_retry_requires_a_fresh_receipt_and_keeps_readable_final_message(self):
+        self.thread()
+        run = self.cli("prepare")
+        result = self.result(run)
+        final_message = self.aton / "codex-improve/last-message.md"
+        final_message.parent.mkdir()
+        report = "# Retrospective complete\n\nReviewed one chat; no changes needed.\n"
+        final_message.write_text(report)
+
+        retry = self.cli("prepare", now=NOW + 1)
+        self.assertEqual(retry["run_id"], run["run_id"])
+        self.assertFalse(result.exists())
+        self.cli("finish", success=False)
+        self.assertIsNone(self.cli("status")["watermark"])
+        self.assertFalse((self.state / "latest.md").exists())
+
+        self.result(retry, summary="Reviewed one chat; no changes needed.")
+        self.cli("finish")
+        self.assertEqual(self.cli("status")["watermark"], run["through"])
+        self.assertIn("Reviewed one chat; no changes needed.", (self.state / "latest.md").read_text())
+        self.assertEqual(final_message.read_text(), report)
 
     def test_migration_ignores_aton_success_and_uses_completed_history(self):
         directory = self.aton / "codex-improve"
@@ -188,7 +213,8 @@ class RetrospectiveTest(unittest.TestCase):
         fallback = self.cli("prepare")
         self.assertEqual(fallback["since"], retro.observe.utc(NOW - 80))
         self.assertEqual(fallback["counts"], {"chats": 0, "messages": 0})
-        self.cli("finish", "--result", self.result(fallback))
+        self.result(fallback)
+        self.cli("finish")
         self.assertEqual(self.cli("status")["watermark"], fallback["through"])
 
     def test_legacy_completed_review_precedes_newer_aton_process_success(self):
@@ -222,7 +248,8 @@ class RetrospectiveTest(unittest.TestCase):
     def test_same_second_database_timestamp_does_not_drop_later_message(self):
         self.thread()
         run = self.cli("prepare", now=NOW + 0.2)
-        self.cli("finish", "--result", self.result(run), now=NOW + 0.2)
+        self.result(run)
+        self.cli("finish", now=NOW + 0.2)
         self.thread(entries=[message("user", "Later same second", 0.7)], updated=NOW)
         next_run = self.cli("prepare", now=NOW + 1)
         self.assertEqual(next_run["counts"], {"chats": 1, "messages": 1})
@@ -234,7 +261,8 @@ class RetrospectiveTest(unittest.TestCase):
                         {"changed_files": [str(self.base / "absent.md")]},
                         {"validation": " "}, {"extra": "field"},
                         {"assessments": [{"chat_ids": ["unknown"], "disposition": "changed", "rationale": "test"}]}):
-            self.cli("finish", "--result", self.result(run, **updates), success=False)
+            self.result(run, **updates)
+            self.cli("finish", success=False)
         self.assertIsNone(self.cli("status")["watermark"])
 
     def test_report_failure_retains_watermark_and_snapshot(self):
@@ -248,7 +276,8 @@ class RetrospectiveTest(unittest.TestCase):
                 report.symlink_to(target)
             else:
                 report.mkdir()
-            self.cli("finish", "--result", self.result(run), success=False)
+            self.result(run)
+            self.cli("finish", success=False)
             self.assertIsNone(self.cli("status")["watermark"])
             self.assertEqual(self.cli("prepare", now=NOW + 10)["run_id"], run["run_id"])
             if symlink:
@@ -256,32 +285,34 @@ class RetrospectiveTest(unittest.TestCase):
             else:
                 report.rmdir()
         self.assertEqual(target.read_text(), "Preserve")
-        self.cli("finish", "--result", self.result(run))
+        self.result(run)
+        self.cli("finish")
         self.assertEqual(self.cli("status")["watermark"], run["through"])
 
     def test_state_commit_failure_after_receipt_retains_same_snapshot(self):
         self.thread()
         run = self.cli("prepare")
-        result = self.result(run)
+        self.result(run)
         original = retro.observe.atomic_json
         def fail_state(path, value, **kwargs):
             if path == self.state / "retrospective/state.json":
                 raise OSError("fixture state commit failure")
             return original(path, value, **kwargs)
         with patch.object(retro.observe, "atomic_json", side_effect=fail_state):
-            self.cli("finish", "--result", result, success=False)
+            self.cli("finish", success=False)
         self.assertIsNone(self.cli("status")["watermark"])
         self.assertEqual(self.cli("status")["status"], "ready")
         self.assertEqual(self.cli("prepare", now=NOW + 20)["run_id"], run["run_id"])
         changed = self.base / "AGENTS.md"
         changed.write_text("A further improvement made during the retry.\n")
         result = self.result(run, summary="Retry includes an additional change.", changed_files=[str(changed)])
-        receipt = self.cli("finish", "--result", result)
-        self.assertEqual(receipt["result"], json.loads(Path(result).read_text()))
+        receipt = self.cli("finish")
+        self.assertEqual(receipt["result"], json.loads(result.read_text()))
         self.assertIn(str(changed), (self.state / "latest.md").read_text())
         self.assertEqual(self.cli("status")["status"], "completed")
         report = (self.state / "latest.md").read_text()
-        repeated = self.cli("finish", "--result", self.result(run, summary="Must not replace committed history."))
+        self.result(run, summary="Must not replace committed history.")
+        repeated = self.cli("finish")
         self.assertEqual(repeated, receipt)
         self.assertEqual((self.state / "latest.md").read_text(), report)
 

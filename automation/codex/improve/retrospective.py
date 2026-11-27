@@ -178,6 +178,8 @@ def prepare(args):
         observe.atomic_json(manifest_path, manifest)
     prompt = state / "run/prompt.md"
     schema = state / "run/result.schema.json"
+    # A retry can reuse the same run ID, but only this attempt may complete it.
+    (state / "run/result.json").unlink(missing_ok=True)
     private_text(prompt, (HERE / "retrospective-prompt.md").read_text() + "\n\n## Snapshot manifest\n\n```json\n" + json.dumps(manifest, indent=2) + "\n```\n")
     observe.atomic_json(schema, read_json(HERE / "run.schema.json"))
     return {**manifest, "status": "ready", "prompt": str(prompt), "schema": str(schema), "manifest": str(manifest_path)}
@@ -212,7 +214,7 @@ def validate(value, schema):
 def finish(args):
     state = args.state_dir / "retrospective"
     manifest = read_json(state / "run/manifest.json")
-    result = read_json(args.result)
+    result = read_json(state / "run/result.json")
     validate(result, read_json(state / "run/result.schema.json"))
     if result["outcome"] != "completed":
         raise ValueError("incomplete review retained; successful watermark not advanced")
@@ -268,7 +270,7 @@ def main(argv=None):
         parser.add_argument("--" + name, type=lambda p: Path(p).expanduser(), default=Path(default).expanduser())
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("prepare")
-    commands.add_parser("finish").add_argument("--result", required=True, type=Path)
+    commands.add_parser("finish")
     commands.add_parser("status")
     args = parser.parse_args(argv)
     try:

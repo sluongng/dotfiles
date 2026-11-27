@@ -7,6 +7,7 @@ from pathlib import Path
 import subprocess
 import sys
 import tempfile
+import tomllib
 import unittest
 from unittest.mock import patch
 
@@ -50,9 +51,12 @@ class InstallNotifyTest(unittest.TestCase):
             self.assertIn("--no-enable", aton_call)
             self.assertFalse(any("enable" in call.args for call in run.call_args_list))
             dropin = (home / ".config/systemd/user/codex-automaton@codex-improve.service.d/improvement.conf").read_text()
-            self.assertIn(str(home / ".local/state/codex-automaton/codex-improve/last-message.md"), dropin)
-            self.assertIn("retrospective.py", dropin)
+            self.assertRegex(dropin, r"(?m)^ExecStartPost=.*retrospective\.py.* finish$")
+            self.assertNotIn("last-message.md", dropin)
             self.assertNotIn("ExecCondition=", dropin)
+            job = tomllib.loads((home / ".local/state/codex-improve/codex-improve.toml").read_text())
+            self.assertTrue(job["output"]["last_message"])
+            self.assertNotIn("--output-schema", job["codex"]["extra_args"])
             self.assertTrue(any(call.args == ('systemctl', '--user', 'disable', '--now', 'codex-observe.timer')
                                 for call in run.call_args_list))
 
