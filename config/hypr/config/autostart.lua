@@ -17,7 +17,9 @@ hl.on("hyprland.start", function()
         tail -f "$wob_fifo" | wob &
 
         ghostty &
-        google-chrome-stable &
+        # Keep the login launch in the background without suppressing focus
+        # for Chrome windows opened later.
+        hyprctl eval 'hl.exec_cmd("google-chrome-stable", { workspace = "2 silent", no_initial_focus = true })'
         slack &
         steam &
 
