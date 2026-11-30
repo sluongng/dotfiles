@@ -39,7 +39,13 @@ evidence.
 - Window placement and focus rules belong in
   `config/hypr/config/windowrules.lua`.
 - Existing durable placement preferences include Ghostty on ws1, Chrome on ws2,
-  Slack on ws3, Discord on ws4, and Steam on ws6 unless the user changes them.
+  Slack on ws3, Discord on ws4, and Steam and games on ws6 unless the user
+  changes them.
+- For placement or focus rules, observe the real launch path and match the
+  compositor's reported class or initial class as appropriate. After changing
+  a rule, verify workspace, focus, and fullscreen state as applicable. Test
+  manual launch separately from silent login autostart when both are affected;
+  success for one does not establish the other's behavior.
 
 ## Hyprland Lua Control Plane
 
@@ -91,3 +97,12 @@ evidence.
 
 Explain what failed, the live evidence, what changed if anything, validation,
 and any follow-up that should become a durable desktop-health note.
+
+If a physical input check remains, distinguish software readback from verified
+hardware behavior. Give the user the device, a specific safe key or button
+(label and location on the current layout, when available), and exactly what
+should happen. For a remappable shortcut, check the active keymap and layer
+before naming the sequence; a vendor default does not verify the binding.
+For a Stream Deck task key, use the live mapping to name the expected tmux
+destination if you can verify it. If the mapping is unknown, say so instead of
+guessing which key to test or treating a failed guess as a hardware symptom.
