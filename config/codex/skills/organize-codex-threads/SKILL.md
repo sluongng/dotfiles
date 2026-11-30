@@ -15,7 +15,8 @@ write path for this workflow.
    ```bash
    work_dir="$(mktemp -d)"
    chmod 700 "$work_dir"
-   python3 "$CODEX_HOME/skills/organize-codex-threads/scripts/thread_organizer.py" \
+   organizer="${CODEX_HOME:-$HOME/.codex}/skills/organize-codex-threads/scripts/thread_organizer.py"
+   python3 "$organizer" \
      collect --since-hours 36 --output "$work_dir/candidates.json" \
      --batch-dir "$work_dir/batches"
    ```
@@ -32,6 +33,9 @@ write path for this workflow.
    includes at most the five most recent turns per eligible thread, with only
    the user prompt and final model response from each turn. Read the numbered
    batch files in order; never load the full candidate file into model context.
+   If a batch exceeds the display limit, read that numbered file one candidate
+   at a time (or split a long candidate by turn). Read all exported turns
+   before proposing its title; do not rely on a truncated batch display.
 
    Interpret `collect` stdout's `candidate_count` as the number of eligible
    exported threads. `skipped.automation_without_user_followup` counts separate
@@ -65,6 +69,10 @@ write path for this workflow.
    - Stay within 48 Unicode display columns.
    - Omit trailing punctuation, dates, thread ids, generic labels, and prefixes
      such as `Thread`, `Codex`, or `Chat` unless they are semantically necessary.
+   - Treat titles as visible metadata. Keep secrets and private identifiers
+     such as exact home or network addresses and customer names out of titles,
+     including when deciding whether an existing title can stay. Preserve the
+     outcome without copying the value, e.g. `Set a static Ethernet address`.
    - Make names distinctive within the candidate set. For recurring work, use
      a concrete goal or outcome from the dialogue rather than a generic label
      shared by earlier threads. Do not invent details. Preflight checks proposed
@@ -74,7 +82,7 @@ write path for this workflow.
 5. Preflight without writes:
 
    ```bash
-   python3 "$CODEX_HOME/skills/organize-codex-threads/scripts/thread_organizer.py" \
+   python3 "$organizer" \
      apply --candidates "$work_dir/candidates.json" \
      --proposals "$work_dir/proposals.json" --dry-run
    ```
@@ -88,7 +96,8 @@ write path for this workflow.
    and working directories; the managed shell can reject recursive deletion.
    Leave unexpected contents untouched and report any cleanup gap. Never
    remove the durable state file. Report only counts, failures, and the old/new
-   titles; never print transcript excerpts.
+   titles, omitting private values from old titles too. Never print transcript
+   excerpts.
 
 ## Eligibility and safety
 
