@@ -1,9 +1,30 @@
 ---
 name: codex-tab
-description: Control a user-shared Chrome tab from Linux Codex CLI without the ChatGPT app, DevTools MCP, or desktop input automation.
+description: Choose between a user-shared Chrome tab and a separate click-free browser profile for Linux Codex CLI automation.
 ---
 
 # Codex Tab
+
+## Choose the browser mode
+
+If the task needs an existing Chrome tab, login, or cart, keep that profile
+and its access boundary. Use the tab bridge below when the user requests it;
+`not_granted` still requires the user's click on that tab.
+
+If the user requests automation without per-tab sharing and a separate browser
+is in scope, start a fresh CLI session with `codex -p chrome-automation` on
+this workstation. Its `chrome-automation` DevTools MCP server launches Chrome
+with a dedicated persistent user-data directory; it does not attach to regular
+Chrome. State can persist between runs in that profile but is not shared with
+the user's regular desktop or phone browser. Do not copy browser state or fall
+back to another profile if access fails.
+
+Use `codex -p chrome-automation mcp get chrome-automation --json` to inspect
+the profile configuration without starting Chrome. Then verify that the MCP
+can see the intended page from the new session before changing anything.
+Configuration alone does not prove browser or page access.
+
+## Use the shared-tab bridge
 
 Use the local `codex-tab` command when the user wants browser-native control of
 an existing Chrome tab through this bridge. It does not attach to OpenAI's

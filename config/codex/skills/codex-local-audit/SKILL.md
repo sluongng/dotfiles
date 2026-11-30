@@ -104,6 +104,13 @@ An app or extension starting is not verified recovery: confirm access from the
 affected session, or a fresh app-created session when appropriate, with a
 read-only profile/tab check.
 
+If the user wants to control an existing Chrome tab from headless Codex CLI
+without the App or DevTools MCP, check the existing `codex-tab` route before
+proposing another browser or automation service. Installation and a live tab
+grant are separate: follow the skill for the intended profile and exact shared
+tab. Do not substitute desktop input for browser-native page work unless the
+user requests it; that does not preclude explicitly requested browser setup.
+
 ## Reporting
 
 Include:
