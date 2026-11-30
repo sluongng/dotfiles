@@ -189,7 +189,17 @@ if containment fails.
 
 Keep output files outside the repo. Let each review finish and check its
 result; wait on yielded processes rather than treating them as failed or
-complete. Authentication errors, tool denials that prevent review, and
+complete. To avoid spending Antigravity's time budget rediscovering the
+change, tell it to read the frozen packet first and point it to the small set
+of source or validation files needed to check the material risks. If it times
+out, inspect the artifacts and retry with more focused entry points if that
+addresses the failure. Keep the same required model and full review scope;
+don't rerun the same broad search or count partial findings as a verdict.
+If a focused run hits its time limit and the artifacts show no other blocker,
+consider one longer, bounded retry using the wrapper's `--timeout` with the
+same frozen review packet and model. Change only that invocation, not the
+default.
+Authentication errors, tool denials that prevent review, and
 incomplete output are blockers, not clean reviews, except for the Claude
 usage-limit exception below. A read-only review never authorizes edits or
 external writes.
