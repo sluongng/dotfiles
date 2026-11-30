@@ -70,6 +70,11 @@ unrelated workspace changes, credentials, private artifacts and local paths.
 
 ## Delivery and review, only with authority
 
+- A GitGitGadget draft PR body can become the cover letter. Read it as a
+  plain-text email, not just as rendered GitHub Markdown: use readable
+  paragraphs and lists, URLs or numbered references for links, and ASCII for
+  any diagram. Editing an unsent draft does not make it a reroll. Confirm
+  the last version actually sent to the list before assigning a new version.
 - For a multipatch topic, use shallow threads: each patch replies to its
   cover. Under Git's current contributor guide the cover for each later
   version replies to the **v1 cover** (or the original single patch), not to a
