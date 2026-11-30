@@ -62,6 +62,37 @@ not prove Desktop is attached or that scheduled jobs execute successfully; pair
 process evidence with recent task or job outcomes. Do not assume macOS process
 names or `caffeinate` on Linux.
 
+### TUI feature availability
+
+A true flag in `codex features list` does not prove that a UI action is
+available. Identify the binary and effective settings of the TUI launch in
+question, including profile, overlays, and launch options. Check the
+target-version action's other prerequisites: for example, inline transcript
+settings can hide the TUI workspace shortcut even when its feature flag is on.
+When auditing local overrides, compare the same binary with isolated defaults
+and inspect non-flag settings that affect the requested behavior.
+
+When practical, reproduce the exact key sequence and expected outcome in a
+fresh disposable pane with matching settings, not in the user's active pane.
+Report separately what is default-on, what is configured, and what actually
+worked. For changes, identify whether a fresh TUI, a fresh thread, or a service
+reload is needed based on where the setting is read; do not infer a service
+restart from a client or thread setting.
+
+### Live voice sessions
+
+Identify the affected thread and pane before interpreting status. Anchor a
+reported voice test to when the user spoke: a muted footer seen afterward
+cannot establish whether the mic was muted during the test. Separate local mic
+capture (such as a moving level meter), a connected voice transport, and a
+recognized speech turn with a transcript or reply. Verify each from evidence
+for that test; if turn-level evidence is unavailable, report that gap rather
+than blaming the mic. Diagnose without toggling the mic or restarting the
+user's active session; when recovery is requested, prefer the smallest
+voice-only action supported by the affected client.
+
+### Browser access
+
 For browser-access failures, distinguish the Chrome extension/native host,
 the intended profile's bridge endpoint, and the app-provided authorization
 channel for this session. A failed default or legacy endpoint, or “browser
