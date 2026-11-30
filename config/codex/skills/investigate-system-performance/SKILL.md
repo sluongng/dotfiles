@@ -112,6 +112,14 @@ Use the highest-fidelity repeatable workload available. Capture:
 - primary metric plus resource and correctness guardrails
 - sample count, distribution or variance, and raw artifact paths
 
+When a fast path depends on cache state, name and verify the state of each
+prerequisite separately. For example, local payload chunks do not establish a
+fully warm read if the manifest still comes from upstream. Use a focused
+preflight (such as a path counter, trace, or asserted backend-call count) to
+verify the intended path in each arm and probe; do not transfer a cache label
+from a different benchmark. Report partially warm or mixed paths explicitly
+and limit conclusions to the path exercised.
+
 Prefer a ladder of increasing fidelity:
 
 1. microbenchmark for iteration speed
