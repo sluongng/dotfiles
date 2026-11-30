@@ -70,6 +70,16 @@ gh pr view <number> --repo bazelbuild/bazel --comments
 
 For Discussions, query GraphQL via `gh api graphql` against `bazelbuild/bazel` and search titles/bodies for the topic.
 
+### Landing and release status
+
+For “did it land?” or “which release contains the fix?”, do not use GitHub's
+PR state as the verdict. Bazel may import a patch through Copybara and close
+its PR without marking it merged. Link the upstream commit and verify the
+behavior or patch on the exact ref in question; check related fixes and
+backports separately. Report default-branch landing, release-branch inclusion,
+and a published tag or downloadable artifact as separate facts. A dated release
+tracker gives a planned milestone, not evidence that an RC has shipped.
+
 ### Regression attribution
 
 When asked what recently broke a workflow, distinguish the introduction of an
