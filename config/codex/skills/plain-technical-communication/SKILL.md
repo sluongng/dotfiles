@@ -117,6 +117,10 @@ a reason to reformat otherwise unchanged content.
   proposed solution. Group related use cases and explain dependencies, then
   present the proposed change, tradeoffs, and open questions. Adapt this shape
   to the requested format; a concise summary may still lead.
+- When ranking options already discussed, account for each material candidate
+  the user asked you to compare. Lead with the recommendation, but say why an
+  alternative was deferred, excluded, or grouped. Keep distinct mechanisms
+  separate when their costs or prerequisites differ.
 - For conference proposals, keep the abstract short and focused on the
   audience's problem, mechanism, and takeaways. Put adoption evidence and
   detailed source qualifications in supporting notes. Naming the speaker's
@@ -149,6 +153,12 @@ a reason to reformat otherwise unchanged content.
   [behavior] with [verifiable criterion].” Follow the document's chosen modal
   convention. Resolve or flag missing criteria rather than making them up.
 - Return the requested artifact, not a narration of these internal checks.
+- For a standalone report, use an attachment or link the user can open in their
+  client when available. A host-local path alone does not establish access from
+  a remote client. If the link fails, switch to a supported attachment or open
+  the report directly when the user is on the same desktop; give the saved
+  location as a fallback. Do not upload it to work around a broken link without
+  existing authorization.
 
 ## Review Mode
 
