@@ -27,6 +27,25 @@ records. Inspect their timestamps and outcomes when diagnosing run health.
 Do not infer workload success from `doctor.ok`, a running daemon, or an old final
 message. Do not edit Aton's lifecycle records to bypass a blocked run.
 
+## Interactive tmux run views
+
+Aton owns execution and scheduling; tmux only presents the run. When the user
+wants to follow up interactively, reopen the exact completed run's Codex thread
+instead of ending in a pager or starting a new turn. On this workstation, check
+the installed `codex-automaton@.service.d/90-tmux-run-view.conf` drop-in and its
+`tmux-run-view.py` helper before changing presentation.
+
+Match the terminal event in `attempts.jsonl` by job and systemd invocation ID.
+Verify the saved thread ID and working directory against the rollout metadata;
+do not use a title or the job's latest thread as a substitute. Reuse an
+already-open pane or resume the verified thread interactively with
+`codex resume --remote unix:// --cd '<original-cwd>' --include-non-interactive '<thread-id>'`
+using the shared app-server, as in the [tmux task windows skill](../../tmux-task-windows/SKILL.md).
+Do not replay the job prompt, interrupt an active writer, or steal focus. If
+the thread or its availability cannot be verified, show that invocation's
+saved report and distinguish the read-only fallback from an interactive resume.
+Verify the handoff without firing the timer or changing its schedule.
+
 ## Definition shape
 
 Choose the actual name, cwd, timezone, prompt, and permissions for the job. The
