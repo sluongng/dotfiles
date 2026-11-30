@@ -26,6 +26,10 @@ For each material feature, report:
 6. a concrete way to test it;
 7. whether a dotfiles change is required, recommended, optional, or unnecessary.
 
+For TUI behavior, use the TUI feature-availability check in
+[Codex Local Audit](../../codex-local-audit/SKILL.md#tui-feature-availability)
+before claiming a feature is usable in the current setup.
+
 Distinguish shipped behavior from source-only work and supported features from experiments. Focus on material deltas rather than listing every unchanged flag. Explicitly check code mode and its host, multi-agent behavior, tool permissions, plugins and MCP, Browser/computer-use paths, memory/context behavior, TUI/app-server/remote-control behavior, and any feature family changed by the target release.
 
 If current documentation, release metadata, or an upstream service is unavailable, continue with verified local artifacts where possible and label the freshness limitation. Never present an inference as a confirmed release fact.
