@@ -85,9 +85,13 @@ into an email.
   best alternative. Give scope, what is unchanged, comparison method/results,
   known limitations, and a short review map that explains the order without
   restating every subject. State the base/dependencies when relevant. In an
-  RFC, ask one or two concrete questions. In a reroll, make the cover
-  understandable without older emails, then add the changes since the prior
-  version and a range-diff. No promotional language or private context.
+  RFC, welcome general feedback and highlight one or two concrete questions
+  at the level of the open decision. If the design is still in question, lead
+  with the design trade-off, not tuning details. If results from other
+  repositories would inform it, invite matched runs and say what to report,
+  including no-change results. In a reroll, make the cover understandable
+  without older emails, then add the changes since the prior version and a
+  range-diff. No promotional language or private context.
 - **Code:** match neighboring Git code and reuse its APIs and helpers before
   adding your own. Check Git's C99 subset, tabs/roughly 80 columns,
   declarations at block start, portable size/offset types and format
