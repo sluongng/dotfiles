@@ -44,6 +44,14 @@ When that is the cause, use a per-command `GH_CONFIG_DIR` for the verified
 intended account and recheck authentication. Do not print credential contents,
 copy tokens, change persistent configuration, or silently substitute accounts.
 
+## GitHub review follow-through
+
+When updating code in an existing PR, keep its title and description unchanged
+unless the user requests a metadata edit. Answer reviewer questions in the
+relevant review thread only when posting is authorized; otherwise provide
+suggested replies in chat, keyed to the original comments. Do not use the PR
+description as a substitute for a review reply.
+
 ## Git credential setup
 
 When asked to set up recurring Git access, inspect the established credential
