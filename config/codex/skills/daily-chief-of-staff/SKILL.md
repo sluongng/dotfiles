@@ -240,9 +240,10 @@ later daily scan.
   same stable task ID in the saved result for the parent to reconcile. Do not
   treat a local closeout as external resolution or a hold as permission to
   relaunch.
-  Include the self-contained result and phone-delivery requirements below in
-  every brief. Do not ask the child to run another agenda scan or recursively
-  launch agenda tasks.
+  Include the self-contained result requirements and delivery scope in every
+  brief. Pass any authorized private phone-delivery scope in the launch prompt
+  as well, separate from read-only source access. Do not ask the child to run
+  another agenda scan or recursively launch agenda tasks.
 - Match the brief to the next step: diagnosis/review stays bounded to that
   question; a clear local implementation task includes its relevant validation.
   Protect dirty checkouts and active writers with isolated worktrees when
@@ -328,12 +329,13 @@ result, validation limits, remaining owner/decision and next step; a report link
 alone is not enough context.
 
 For chief-of-staff child briefs and result delivery, read
-[result-delivery.md](references/result-delivery.md). Use the installed private
-report helper to provide a direct phone-accessible HTML URL alongside local
-artifacts. Report unavailable publishing honestly; ordinary agenda handoffs do
-not authorize starting servers or changing Tailscale configuration. Expire only
-served report/attachment copies after more than seven days of verified thread
-inactivity, never conversations, ledger entries or canonical artifacts.
+[result-delivery.md](references/result-delivery.md). When private phone
+delivery is authorized, use the installed report helper to provide a direct
+HTML URL alongside local artifacts. Report unavailable publishing honestly;
+ordinary agenda handoffs do not authorize starting servers or changing
+Tailscale configuration. Expire only served report/attachment copies after
+more than seven days of verified thread inactivity, never conversations,
+ledger entries or canonical artifacts.
 
 ## Ranking
 
