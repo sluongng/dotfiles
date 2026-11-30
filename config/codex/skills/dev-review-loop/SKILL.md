@@ -1,6 +1,6 @@
 ---
 name: dev-review-loop
-description: "Finish a coding task with independent Codex, Claude Code, and Antigravity reviews when the user requests review loops before committing."
+description: "Run independent Codex, Claude Code, and Antigravity reviews of a design before implementation or a code change before committing, when requested."
 ---
 
 # Dev Review Loop
@@ -12,6 +12,19 @@ independent clean-room reviews of the full branch diff with Codex, Claude Code,
 and Antigravity, fix review findings, and repeat until the required reviews
 have no actionable findings. The Claude usage-limit exception below still
 requires clean Codex and Antigravity reviews before committing.
+
+## Design review
+
+When the user asks for design review first, review before editing the code.
+Give all three reviewers the same frozen proposal, named alternatives, relevant
+source revisions, and constraints. Ask them to test the design's assumptions,
+compatibility, failure modes, and proposed validation. Use the review launch
+and findings triage below, substituting the design packet for a code diff.
+Return source-verified findings and unresolved questions if the request is
+review-only. If implementation is already authorized, carry the findings into
+it and independently review the final code; design review does not count as
+review of the implementation. Neither mode grants commit or publication
+authority on its own.
 
 ## Preconditions
 
@@ -26,10 +39,10 @@ requires clean Codex and Antigravity reviews before committing.
   a failed review clean.
 - Preserve unrelated user changes. Do not stage, revert, or rewrite files that
   are outside the task.
-- If the target branch is unclear, infer it from PR metadata, upstream tracking,
-  or the repo default branch. Ask only if inference is risky.
+- For a code change, if the target branch is unclear, infer it from PR metadata,
+  upstream tracking, or the repo default branch. Ask only if inference is risky.
 
-## Workflow
+## Implementation workflow
 
 1. Establish state.
 
@@ -193,8 +206,8 @@ Codex and Antigravity must still complete clean reviews of the final tree, and
 all valid findings from earlier completed Claude reviews must be resolved.
 After fixes, repeat both remaining reviews; reuse a clean result only if the
 verified tree is unchanged. Once those requirements and normal validation are
-satisfied, continue to committing and the authorized handoff without requiring
-another Claude review or additional user confirmation.
+satisfied, proceed with any already-authorized commit and handoff without
+requiring another Claude review or additional user confirmation.
 
 This exception does not cover authentication failures, tool denials, crashes,
 unexplained incomplete output, or a failed Codex or Antigravity review.
@@ -233,9 +246,11 @@ changes or when an unresolved concern warrants it; an unchanged tree does not
 need another full run merely because review finished. Separate smoke checks
 from representative validation in the final report.
 
-6. Commit with draft-commit-message.
+6. Commit with draft-commit-message if authorized.
 
-Load and follow `$draft-commit-message`.
+If committing is not part of the task's existing authorization, leave the
+validated diff uncommitted and report its location. Otherwise, load and follow
+`$draft-commit-message`.
 
 Stage only intended task files:
 
@@ -274,5 +289,5 @@ Report:
   and model when available; distinguish a Claude review skipped or incomplete
   because of a usage limit
 - validation commands and outcomes
-- final commit hash and subject
+- final commit hash and subject, if committed
 - any residual risk or skipped validation
