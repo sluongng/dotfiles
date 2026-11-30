@@ -77,6 +77,13 @@ status separately. Emit `ATON_SEMANTIC_OUTCOME=...` only when the job explicitly
 requires that structured contract; do not invent broker/job fields. An App
 `::inbox-item{...}` directive is not required for Aton.
 
+If a blocker needs human intervention, lead the human-facing report with
+**Action needed**: who needs to act, the specific action or decision, the
+evidence or pending artifact, and the condition that lets the job resume.
+For a repeated block, say whether it is unchanged and distinguish a healthy
+scheduler hitting a guard from a scheduler failure. Keep any required machine
+receipt format intact; reporting the action does not authorize taking it.
+
 For an App run, follow the App runtime's required inbox/notification contract,
 including exactly one inbox-item directive when requested there. A saved final
 message proves what the agent reported, not that an external write succeeded;
