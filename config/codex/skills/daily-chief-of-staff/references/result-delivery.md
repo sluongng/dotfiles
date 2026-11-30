@@ -35,7 +35,23 @@ transcript, hidden reasoning, tool payloads, credentials or a whole workspace.
 Household records stay in the canonical finance workspace; use concise pointers
 rather than copying account documents into a chief-of-staff report.
 
-Before the final reply, publish that report with the installed helper:
+State delivery authority separately from source access and external actions.
+When the current agenda or request authorizes phone delivery, say in both the
+launch prompt and the brief that the child may copy the curated result to the
+configured private report host while provider sources remain read-only. Do not
+pair a blanket “no publication” with a command to publish: name the forbidden
+destinations (for example, no GitHub, Gerrit, or provider posts) and the
+authorized private destination. “UNSENT” describes not contacting the source
+participants; it is not itself permission to serve the report.
+
+If the current request restricts delivery to this conversation or prohibits
+publication without a private-report exception, save the result locally and
+return it in chat without invoking the helper. A saved brief cannot supply
+missing delivery authority. State local-only delivery separately from a
+hosting or route failure.
+
+For authorized phone delivery, publish the report before the final reply with
+the installed helper:
 
 ```sh
 python3 ~/.codex/skills/daily-chief-of-staff/scripts/chief_reports.py publish \
@@ -69,12 +85,12 @@ actual phone test. If the helper or hosting is unavailable, deliver the local
 result, report that concrete coverage gap, and do not invent a working URL or
 change network/service configuration under an ordinary agenda handoff.
 
-The parent supplies these requirements and the helper route in child briefs,
-records available report URLs with task routes, and returns after startup
-verification. Children publish their own completed or blocked result; this does
-not require the parent to wait for, poll, or collect their substantive work.
-Reusing an already prepared task may regenerate its curated page where useful,
-but does not justify repeating the underlying research or implementation.
+The parent records available report URLs with task routes and returns after
+startup verification. When phone delivery is authorized, children publish
+their own completed or blocked result; the parent does not wait for, poll, or
+collect their substantive work. In that same scope, reusing an already
+prepared task may regenerate its curated page where useful, but does not
+justify repeating the underlying research or implementation.
 
 The configured host can use HTTPS through Tailscale Serve or a dedicated HTTP
 listener bound only to the machine's Tailscale address with peer-owner checks.
