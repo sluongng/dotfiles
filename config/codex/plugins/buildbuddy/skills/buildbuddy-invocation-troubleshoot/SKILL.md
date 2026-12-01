@@ -1,6 +1,6 @@
 ---
 name: buildbuddy-invocation-troubleshoot
-description: Diagnose a BuildBuddy invocation using failure logs, remote execution details, cache data, and build artifacts.
+description: Diagnose BuildBuddy invocations using failure logs, execution details, and build artifacts; troubleshoot and rerun BuildBuddy workflows.
 metadata:
   short-description: Troubleshoot a BuildBuddy invocation and fetch logs/artifacts.
 ---
@@ -63,6 +63,10 @@ for another invocation ID:
   timeline with the child's stream error. If a parent was canceled, check for
   a newer workflow on the same branch before interpreting a generic
   "due to user request" log as a manual cancellation.
+
+For an authorized workflow rerun, use the parent Workflow's **Re-run** button
+or the [workflow troubleshooting and rerun reference](references/requests.md#troubleshoot-and-rerun-a-workflow).
+A rerun launches a new invocation; it does not resume a disconnected BES stream.
 
 ### 3) Identify failing targets + stdout/stderr
 

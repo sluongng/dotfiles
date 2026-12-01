@@ -118,4 +118,5 @@ Relevant sources:
 - [Target construction and selector matching](https://github.com/buildbuddy-io/buildbuddy/blob/017562c412cbabe1a7aecb70334a90dca28cfce3/server/api/common/common.go#L158-L224).
 
 This retrieval reference does not provide mutation recipes for `DeleteFile`, `Run`, `ExecuteWorkflow`, or API-key creation.
-Use the specific authorized workflow for those operations.
+For `ExecuteWorkflow`, see [troubleshooting and rerunning a workflow](../skills/buildbuddy-invocation-troubleshoot/references/requests.md#troubleshoot-and-rerun-a-workflow).
+Use the specific authorized workflow for other operations.

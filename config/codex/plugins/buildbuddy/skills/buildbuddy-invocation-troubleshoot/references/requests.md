@@ -43,6 +43,43 @@ bb_json get_invocation curl --fail-with-body --silent --show-error "$BASE_URL/rp
   }'
 ```
 
+## Troubleshoot and rerun a workflow
+
+Follow the **Workflow** breadcrumb or `PARENT_INVOCATION_ID` to the parent.
+Fetch the parent's invocation using a separate cache name from the child's.
+Look for the BEP `WorkflowConfigured` event
+at `.invocation[].event[].buildEvent.workflowConfigured` for the action name,
+commit SHA, and pushed and target repository/branch. Use the parent build log
+and [GetExecution](#getexecution-rbe-executions-for-an-invocation) to diagnose
+the runner separately from the child Bazel command. Before rerunning a
+canceled workflow, check whether a newer run already superseded it.
+
+- **UI:** Open the parent Workflow and click **Re-run**. Prefer this when
+  the original run has different pushed and target refs (for example a fork
+  PR), or when a manual dispatch used environment overrides: the UI uses the
+  recorded workflow metadata and tries to recover those overrides.
+- **Public API:** Use the [documented `ExecuteWorkflow` API](https://www.buildbuddy.io/docs/enterprise-api/#executeworkflow)
+  for GitHub App-linked repositories. With an authorized API key, POST this
+  JSON to `$BASE_URL/api/v1/ExecuteWorkflow` using the [common API conventions](../../../references/api-common.md).
+  Substitute the original values and name the specific action; omitting
+  `action_names` runs all configured actions.
+
+  ```json
+  {
+    "repo_url": "https://github.com/example/project",
+    "branch": "feature-branch",
+    "commit_sha": "ORIGINAL_COMMIT_SHA",
+    "action_names": ["ORIGINAL_ACTION_NAME"],
+    "async": true
+  }
+  ```
+
+The public API doesn't take the old invocation ID or independently set pushed
+and target refs. Check the returned action's status and new invocation ID:
+with `async: true`, a successful dispatch is not a successful build. If the
+response is lost, check for a new run before submitting again. A new run can
+cancel an active same-branch run when concurrent runs aren't allowed.
+
 ## GetTarget (failed targets + stdout/stderr)
 
 ```bash
