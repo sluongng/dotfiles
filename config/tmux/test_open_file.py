@@ -41,6 +41,11 @@ class FileOpenerTest(unittest.TestCase):
         cls.env = dict(os.environ, PATH=str(cls.bin) + ":" + os.environ["PATH"], TERM="xterm-256color",
                        XDG_RUNTIME_DIR=str(cls.directory), XDG_STATE_HOME=str(cls.directory / "state"),
                        XDG_DATA_HOME=str(cls.directory / "data"))
+        cls.opened = cls.directory / "opened-by-system"
+        for name in ("xdg-open", "open"):
+            wrapper = cls.bin / name
+            wrapper.write_text("#!/bin/sh\nprintf '%s\\0' \"$@\" > " + shlex.quote(str(cls.opened)) + "\n")
+            wrapper.chmod(0o700)
         cls.env.pop("TMUX", None)
         cls.tmux("-f", "/dev/null", "new-session", "-d", "-s", "test", "-x", "120", "-y", "30",
                  "-c", str(cls.directory), "sleep 300")
@@ -216,6 +221,34 @@ class FileOpenerTest(unittest.TestCase):
                     self.tmux("send-keys", "-t", self.source, "-X", "cancel")
             self.drain()
         self.assertFalse((self.directory / "MOUSE_SENTINEL").exists())
+
+    def test_ctrl_click_html_uses_system_opener(self):
+        report = self.directory / "Windows report's notes.HTML"
+        report.write_text("<!doctype html><title>Report</title>\n")
+        for name, display in [
+            ("visible path", f'"{report}"'),
+            ("OSC 8 label", f"\x1b]8;;{report.as_uri()}\x1b\\Open report\x1b]8;;\x1b\\"),
+        ]:
+            with self.subTest(name=name):
+                self.opened.unlink(missing_ok=True)
+                self.tmux("select-window", "-t", self.source)
+                self.tmux("select-pane", "-t", self.source)
+                before = self.tmux("list-panes", "-t", self.source, "-F", "#{pane_id}")
+                self.tmux("respawn-pane", "-k", "-t", self.source,
+                          "printf '\\033[2J\\033[H%s\\n' " + shlex.quote(display) + "; sleep 300")
+                time.sleep(0.4)  # Keep the clicks distinct for tmux's mouse parser.
+                self.drain()
+                os.write(self.master, b"\x1b[<16;4;1M\x1b[<16;4;1m")
+                deadline = time.monotonic() + 5
+                expected = os.fsencode(report) + b"\0"
+                while time.monotonic() < deadline:
+                    self.drain()
+                    if self.opened.exists() and self.opened.read_bytes() == expected:
+                        break
+                    time.sleep(0.05)
+                self.assertTrue(self.opened.exists(), "Ctrl-click did not launch the opener")
+                self.assertEqual(self.opened.read_bytes(), expected)
+                self.assertEqual(self.tmux("list-panes", "-t", self.source, "-F", "#{pane_id}"), before)
 
 
 if __name__ == "__main__":

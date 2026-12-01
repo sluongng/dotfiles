@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Open a terminal path in a reusable Neovim pane beside its source pane."""
+"""Open terminal paths in Neovim, or open Ctrl-clicked HTML in the browser."""
 
 import argparse
 import fcntl
@@ -18,6 +18,11 @@ from urllib.parse import unquote, urlsplit
 
 def tmux(*args: str) -> str:
     return subprocess.check_output(["tmux", *args], text=True, stderr=subprocess.PIPE).rstrip("\n")
+
+
+def open_in_default_app(target: str) -> None:
+    opener = "open" if sys.platform == "darwin" else "xdg-open"
+    subprocess.Popen([opener, target], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
 def resolve_location(value: str, cwd: Path) -> tuple[Path, int, int]:
@@ -184,7 +189,7 @@ def main() -> int:
         if args.hyperlink.startswith(("https://", "http://")):
             # Preserve browser opening when Ctrl-clicking a real web hyperlink.
             if not args.dry_run:
-                subprocess.Popen(["xdg-open", args.hyperlink], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                open_in_default_app(args.hyperlink)
             return 0
         if args.hyperlink:
             location = resolve_location(args.hyperlink, cwd)
@@ -198,6 +203,8 @@ def main() -> int:
             location = resolve_location(args.path if args.path is not None else sys.stdin.read(), cwd)
         if args.dry_run:
             print(json.dumps({"path": str(location[0]), "line": location[1], "column": location[2]}))
+        elif (args.hyperlink or args.mouse_line is not None) and location[0].suffix.lower() in {".html", ".htm"}:
+            open_in_default_app(str(location[0]))
         else:
             print(open_file(args.pane, location, not args.no_focus))
         return 0
