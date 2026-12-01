@@ -1,7 +1,7 @@
 # Source of truth for shared Codex config: this file lives in ~/.dotfiles/config/codex/config.toml.
 # automation/codex/install-codex.sh renders ${CODEX_HOME:-~/.codex}/config.toml from this file plus local overlays.
 # Do not add [projects] here; machine-local trust entries belong in the selected Codex home's projects.local.toml.
-# CLI configuration reviewed against codex-cli v0.174.0-alpha.5 on 2026-11-25.
+# CLI configuration reviewed against codex-cli v0.174.0-alpha.14 on 2026-12-01.
 # Shared App configuration is rendered here too; App runtime parity is checked separately.
 
 model = "gpt-6.2-sol"
