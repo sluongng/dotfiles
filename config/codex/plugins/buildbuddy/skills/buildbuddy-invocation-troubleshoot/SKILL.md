@@ -47,6 +47,23 @@ For the public `/api/v1/GetTarget` selector rather than the UI target RPC, see
 
 If `invocation_status` is not complete, expect partial logs and missing artifacts.
 
+For a possible BuildBuddy Workflow child, check for the parent before asking
+for another invocation ID:
+
+- Look for the **Workflow** breadcrumb on the invocation overview, or read
+  `PARENT_INVOCATION_ID` and `WORKFLOW_ID` from the BEP BuildMetadata event in
+  `GetInvocation` or the raw BES JSON. If the event is missing, check the
+  structured command line for `--build_metadata=PARENT_INVOCATION_ID=...`.
+  `PARENT_RUN_ID` can help correlate a runner launch; it is not the parent
+  invocation ID or the remote execution ID.
+- Use the parent invocation to find the workflow runner's execution (the
+  `BuildBuddyWorkflowRun` action) and its executor. A child invocation's BES
+  logs identify the app receiving the stream, not the executor running Bazel.
+  For disconnects, compare the parent task's cancellation or completion
+  timeline with the child's stream error. If a parent was canceled, check for
+  a newer workflow on the same branch before interpreting a generic
+  "due to user request" log as a manual cancellation.
+
 ### 3) Identify failing targets + stdout/stderr
 
 - Use `GetTarget` for the invocation.
