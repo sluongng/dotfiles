@@ -32,10 +32,12 @@ write path for this workflow.
    Use `--all` only for an explicit full-library reorganization. The helper
    includes at most the five most recent turns per eligible thread, with only
    the user prompt and final model response from each turn. Read the numbered
-   batch files in order; never load the full candidate file into model context.
-   If a batch exceeds the display limit, read that numbered file one candidate
-   at a time (or split a long candidate by turn). Read all exported turns
-   before proposing its title; do not rely on a truncated batch display.
+   batch files in order; never load the full candidate file into model context
+   or concatenate batches in one output. Fetch one candidate at a time from the
+   current numbered file, for example
+   `jq '.threads[0] | {thread_id, current_name, recent_turns}' "$batch_file"`
+   for the first candidate. Split a long candidate by turn if needed. Read all
+   exported turns before proposing its title; a truncated display is not coverage.
 
    Interpret `collect` stdout's `candidate_count` as the number of eligible
    exported threads. `skipped.automation_without_user_followup` counts separate
@@ -92,8 +94,9 @@ write path for this workflow.
 
 7. On every exit after creating the private working directory, remove any
    candidate file, proposals file, and generated numbered batch files from
-   this run. Remove those files explicitly and use `rmdir` for the empty batch
-   and working directories; the managed shell can reject recursive deletion.
+   this run. Unlink only those known files, for example with Python's
+   `Path.unlink()`, then remove the empty batch and working directories with
+   `rmdir` or `Path.rmdir()`. Do not use a recursive delete.
    Leave unexpected contents untouched and report any cleanup gap. Never
    remove the durable state file. Report only counts, failures, and the old/new
    titles, omitting private values from old titles too. Never print transcript
