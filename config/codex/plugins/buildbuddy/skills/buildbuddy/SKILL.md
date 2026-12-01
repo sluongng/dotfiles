@@ -32,8 +32,9 @@ Workflow procedures stay with their skills; do not load every reference.
 
 Route by user intent:
 
-- Invocation failure, target logs, execution details, profiles, raw BES, or
-  cache scorecard: `../buildbuddy-invocation-troubleshoot/SKILL.md`
+- Invocation failure, workflow diagnosis or rerun, target logs, execution
+  details, profiles, raw BES, or cache scorecard:
+  `../buildbuddy-invocation-troubleshoot/SKILL.md`
 - Two invocation URLs or IDs, cache invalidation, hermeticity, first shared AC
   miss, or Action/ActionResult diffs:
   `../buildbuddy-invocation-compare/SKILL.md`
