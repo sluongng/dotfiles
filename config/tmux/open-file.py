@@ -12,8 +12,9 @@ import shlex
 import subprocess
 import sys
 import time
+from typing import NamedTuple
 import unicodedata
-from urllib.parse import unquote, urlsplit
+from urllib.parse import quote, unquote, urlsplit
 
 
 def tmux(*args: str) -> str:
@@ -25,7 +26,22 @@ def open_in_default_app(target: str) -> None:
     subprocess.Popen([opener, target], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
-def resolve_location(value: str, cwd: Path) -> tuple[Path, int, int]:
+class Location(NamedTuple):
+    path: Path
+    line: int = 1
+    column: int = 1
+    fragment: str = ""
+
+    def is_html(self) -> bool:
+        return self.path.suffix.lower() in {".html", ".htm"}
+
+    def browser_target(self) -> str:
+        if not self.fragment:
+            return str(self.path)
+        return self.path.as_uri() + "#" + quote(unquote(self.fragment), safe="/?:@!$&'()*+,;=")
+
+
+def resolve_location(value: str, cwd: Path) -> Location:
     value = value.strip()
     quoted = re.fullmatch(r'''(["'`])(.*?)\1(?::(\d+)(?::(\d+))?)?''', value)
     if quoted:
@@ -34,7 +50,7 @@ def resolve_location(value: str, cwd: Path) -> tuple[Path, int, int]:
             value += ":" + quoted[3] + (":" + quoted[4] if quoted[4] else "")
     if any(c in value for c in ("\n", "\r", "\0")):
         raise ValueError("Select a single file path")
-    line, column = 1, 1
+    line, column, fragment = 1, 1, ""
     if value.startswith("file://"):
         url = urlsplit(value)
         if url.netloc not in ("", "localhost"):
@@ -42,14 +58,20 @@ def resolve_location(value: str, cwd: Path) -> tuple[Path, int, int]:
         value = unquote(url.path)
         if url.fragment:
             match = re.fullmatch(r"L?(\d+)(?::(\d+))?", url.fragment)
-            if not match:
-                raise ValueError("Unsupported file URL fragment")
-            line, column = int(match[1]), int(match[2] or 1)
+            if match:
+                line, column = int(match[1]), int(match[2] or 1)
+            else:
+                fragment = url.fragment
     elif "://" in value:
         raise ValueError("Select a local file, not a URL")
     # Prefer an existing literal filename (a colon is legal in Unix filenames).
     path = Path(value).expanduser()
     path = path if path.is_absolute() else cwd / path
+    if not path.is_file() and not fragment and "#" in value:
+        filename, _, anchor = value.partition("#")
+        candidate = cwd / Path(filename).expanduser()
+        if candidate.suffix.lower() in {".html", ".htm"} and candidate.is_file():
+            path, fragment = candidate, anchor
     if not path.is_file():
         match = re.fullmatch(r"(.+?):(\d+)(?::(\d+))?", value)
         if match:
@@ -58,7 +80,9 @@ def resolve_location(value: str, cwd: Path) -> tuple[Path, int, int]:
             path = path if path.is_absolute() else cwd / path
     if not path.is_file():
         raise ValueError(f"Not an existing file: {path}")
-    return path.resolve(), max(1, line), max(1, column)
+    if fragment and path.suffix.lower() not in {".html", ".htm"}:
+        raise ValueError("Unsupported file URL fragment")
+    return Location(path.resolve(), max(1, line), max(1, column), fragment)
 
 
 def character_at_cell(text: str, cell: int) -> int:
@@ -71,8 +95,11 @@ def character_at_cell(text: str, cell: int) -> int:
     return len(text)
 
 
-def mouse_location(text: str, cell: int, cwd: Path) -> tuple[Path, int, int]:
+def mouse_location(text: str, cell: int, cwd: Path) -> Location:
     index = character_at_cell(text, cell)
+    for link in re.finditer(r"\[([^\[\]\n]+)\]\((<[^>\n]+>|[^()\s]+)\)", text):
+        if link.start(1) <= index < link.end(1):
+            return resolve_location(link[2].removeprefix("<").removesuffix(">"), cwd)
     # Quoted filenames can contain spaces. Plain paths can be inside Markdown
     # parentheses or backticks; those delimiters are not part of the filename.
     pattern = r'''(?:"[^"\n]+"|'[^'\n]+'|`[^`\n]+`)(?::\d+(?::\d+)?)?|[^\s()<>\[\]{}]+'''
@@ -83,7 +110,7 @@ def mouse_location(text: str, cell: int, cwd: Path) -> tuple[Path, int, int]:
 
 
 def wrapped_mouse_location(source: str, text: str, cell: int, row: int, scroll: int,
-                           cwd: Path) -> tuple[Path, int, int]:
+                           cwd: Path) -> Location:
     height = int(tmux("display-message", "-p", "-t", source, "#{pane_height}"))
     # -J joins only soft wraps, not independent output lines. Capture on either
     # side of the clicked row to recover that row's complete logical line.
@@ -118,7 +145,7 @@ def nvim_request(socket: str, expression: str) -> subprocess.CompletedProcess:
     )
 
 
-def open_file(source: str, location: tuple[Path, int, int], focus: bool = True) -> str:
+def open_file(source: str, location: Location, focus: bool = True) -> str:
     if not re.fullmatch(r"%\d+", source):
         raise ValueError("Missing source tmux pane")
     window = tmux("display-message", "-p", "-t", source, "#{window_id}")
@@ -144,7 +171,7 @@ def open_file(source: str, location: tuple[Path, int, int], focus: bool = True) 
                           "-P", "-F", "#{pane_id}", "exec " + command)
             tmux("set-option", "-w", "-t", window, "@file-editor-pane", editor)
             tmux("set-option", "-p", "-t", editor, "@file-editor-socket", socket)
-        expression = remote_expression(*location)
+        expression = remote_expression(location.path, location.line, location.column)
         deadline = time.monotonic() + 10
         while True:
             result = nvim_request(socket, expression)
@@ -203,8 +230,8 @@ def main() -> int:
             location = resolve_location(args.path if args.path is not None else sys.stdin.read(), cwd)
         if args.dry_run:
             print(json.dumps({"path": str(location[0]), "line": location[1], "column": location[2]}))
-        elif (args.hyperlink or args.mouse_line is not None) and location[0].suffix.lower() in {".html", ".htm"}:
-            open_in_default_app(str(location[0]))
+        elif (args.hyperlink or args.mouse_line is not None) and location.is_html():
+            open_in_default_app(location.browser_target())
         else:
             print(open_file(args.pane, location, not args.no_focus))
         return 0
