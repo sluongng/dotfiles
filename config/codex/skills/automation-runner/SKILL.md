@@ -80,6 +80,14 @@ requires that structured contract; do not invent broker/job fields. An App
 If a blocker needs human intervention, lead the human-facing report with
 **Action needed**: who needs to act, the specific action or decision, the
 evidence or pending artifact, and the condition that lets the job resume.
+If the decision is whether to keep or review a prepared fix, explain what
+failed and why the patch is expected to address it. Give a recommendation
+when the evidence supports one, and link one representative failing run or
+log when available and appropriate for the reader. Reuse retained evidence;
+do not restart triage on a blocked run. Label prior validation as historical
+and distinguish passing checks from reproduction: if both baseline and
+patched runs passed, the comparison does not demonstrate that the flake
+was reproduced or removed.
 For a repeated block, say whether it is unchanged and distinguish a healthy
 scheduler hitting a guard from a scheduler failure. Keep any required machine
 receipt format intact; reporting the action does not authorize taking it.
