@@ -76,6 +76,14 @@ or time-sensitive actions, also include the relevant safeguards:
 - Verification after any write; write response alone is not proof.
 - Concise final report requirements.
 
+When the reminder's scope permits reading an existing task ledger, include
+the canonical ledger location and stable task ID in the prompt. Limit the
+read at firing time to that record. If it shows the same action is done or
+canceled, skip delivery and record why; this is distinct from a receipt
+recording a prior delivery attempt. An absent or ambiguous record is not
+proof of completion. Specify how to handle that case without broadening
+the search.
+
 ## Useful Commands
 
 - PATH="$HOME/.local/bin:$PATH"
