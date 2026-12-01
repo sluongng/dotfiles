@@ -174,8 +174,9 @@ class FileOpenerTest(unittest.TestCase):
         spaced.write_text("text\n")
         text = f'• Open "{spaced}":2:3 next'
         location = OPENER.mouse_location(text, 12, self.directory)
-        self.assertEqual(location, (spaced, 2, 3))
-        self.assertEqual(OPENER.mouse_location(f"結果 {self.file}:3", 7, self.directory), (self.file, 3, 1))
+        self.assertEqual(location, OPENER.Location(spaced, 2, 3))
+        self.assertEqual(OPENER.mouse_location(f"結果 {self.file}:3", 7, self.directory),
+                         OPENER.Location(self.file, 3))
 
     def test_ctrl_click_on_inactive_source_pane(self):
         # Render a real line and inject an SGR Ctrl-left-click via an attached PTY.
@@ -225,9 +226,13 @@ class FileOpenerTest(unittest.TestCase):
     def test_ctrl_click_html_uses_system_opener(self):
         report = self.directory / "Windows report's notes.HTML"
         report.write_text("<!doctype html><title>Report</title>\n")
-        for name, display in [
-            ("visible path", f'"{report}"'),
-            ("OSC 8 label", f"\x1b]8;;{report.as_uri()}\x1b\\Open report\x1b]8;;\x1b\\"),
+        for name, display, target in [
+            ("visible path", f'"{report}"', str(report)),
+            ("visible path with section", f'"{report}#overview"', report.as_uri() + "#overview"),
+            ("visible Markdown label", f"[Open report](<{report}#overview>)", report.as_uri() + "#overview"),
+            ("OSC 8 label", f"\x1b]8;;{report.as_uri()}\x1b\\Open report\x1b]8;;\x1b\\", str(report)),
+            ("OSC 8 label with section", f"\x1b]8;;{report.as_uri()}#overview\x1b\\Open report\x1b]8;;\x1b\\",
+             report.as_uri() + "#overview"),
         ]:
             with self.subTest(name=name):
                 self.opened.unlink(missing_ok=True)
@@ -240,7 +245,7 @@ class FileOpenerTest(unittest.TestCase):
                 self.drain()
                 os.write(self.master, b"\x1b[<16;4;1M\x1b[<16;4;1m")
                 deadline = time.monotonic() + 5
-                expected = os.fsencode(report) + b"\0"
+                expected = os.fsencode(target) + b"\0"
                 while time.monotonic() < deadline:
                     self.drain()
                     if self.opened.exists() and self.opened.read_bytes() == expected:
@@ -249,6 +254,34 @@ class FileOpenerTest(unittest.TestCase):
                 self.assertTrue(self.opened.exists(), "Ctrl-click did not launch the opener")
                 self.assertEqual(self.opened.read_bytes(), expected)
                 self.assertEqual(self.tmux("list-panes", "-t", self.source, "-F", "#{pane_id}"), before)
+
+    def test_ctrl_click_without_a_terminal_target_reaches_application(self):
+        received = self.directory / "application-mouse"
+        fixture = self.directory / "application.py"
+        fixture.write_text(
+            "import os, tty\n"
+            "from pathlib import Path\n"
+            "tty.setraw(0)\n"
+            "os.write(1, b'\\x1b[2J\\x1b[H\\x1b[?1000h\\x1b[?1006hUpdated HTML report')\n"
+            f"with Path({str(received)!r}).open('ab', buffering=0) as stream:\n"
+            "    while data := os.read(0, 4096):\n"
+            "        stream.write(data)\n"
+        )
+        self.tmux("select-window", "-t", self.source)
+        self.tmux("select-pane", "-t", self.source)
+        self.tmux("respawn-pane", "-k", "-t", self.source, shlex.join(["python3", str(fixture)]))
+        deadline = time.monotonic() + 5
+        while time.monotonic() < deadline and not received.exists():
+            time.sleep(0.05)
+        self.assertTrue(received.exists())
+        self.drain()
+        press = b"\x1b[<16;4;1M"
+        os.write(self.master, press + b"\x1b[<16;4;1m")
+        deadline = time.monotonic() + 5
+        while time.monotonic() < deadline and press not in received.read_bytes():
+            self.drain()
+            time.sleep(0.05)
+        self.assertIn(press, received.read_bytes())
 
 
 if __name__ == "__main__":
