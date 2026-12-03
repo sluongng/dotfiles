@@ -26,6 +26,12 @@ it and independently review the final code; design review does not count as
 review of the implementation. Neither mode grants commit or publication
 authority on its own.
 
+For a design or diff that changes a durable state transition, a retry or
+recovery path, or a resource limit, use the relevant parts of the
+[TigerBeetle design and review reference](references/tigerbeetle-design-review.md).
+Ask reviewers to tie findings to reachable behavior and a missing guarantee,
+not to enforce another project's coding style.
+
 ## Preconditions
 
 - Run this workflow from Codex. Claude Code and Antigravity are external
