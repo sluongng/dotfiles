@@ -62,7 +62,13 @@ diff -u "$OUT_DIR/old.flags" "$OUT_DIR/new.flags"
 
 If no canonical command line is present, fall back to the only `structuredCommandLine` entry and note the limitation.
 
-## GetCacheScoreCard (AC read misses ordered by start time)
+## GetCacheScoreCard (AC reads ordered by start time)
+
+The requests below select misses on both sides for the shared-miss helper.
+To compare a hit in one run with a miss in the other, retain both outcomes:
+remove `responseType` from the mask and omit the `responseType` field in both
+requests. Use distinct `bb_json` output names for the unfiltered observations
+so an earlier miss-only response cannot be reused.
 
 ```bash
 bb_json cache_scorecard_old curl --fail-with-body --silent --show-error "$BASE_URL/rpc/BuildBuddyService/GetCacheScoreCard" \

@@ -180,6 +180,13 @@ than forcing a root cause or making a speculative implementation change.
   and execution time. For a toolchain candidate, identify the affected host's
   installed components and the actual failing action to rerun. Adapt the request
   to the question; do not require every diagnostic field by default.
+- When two explanations fit the symptom, say what each predicts would differ
+  in a matched healthy case, then look for the earliest boundary where those
+  predictions disagree. A coverage or trace difference narrows the search; it
+  does not explain the failure by itself. Use a source branch, request identity,
+  or change in one condition to test the mechanism. If no comparable case is
+  available, name the mismatched condition or missing observation rather than
+  presenting the contrast as causal.
 - Reuse an existing implementation candidate when it addresses the question.
   Before preparing a regression follow-up, check the relevant introducing
   commits and PR history across open (including draft), closed-unmerged, and
