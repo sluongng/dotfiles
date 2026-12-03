@@ -69,6 +69,14 @@ Look for:
 - Drops in action cache hit rate: `actionCacheHits / (actionCacheHits + actionCacheMisses)` from trend stats.
 - Large changes in execution time or CPU nanos (`cloudCpuNanos`, `cloudRbeCpuNanos`).
 
+For a build-latency claim, first name what the timer covers: client command
+wall time, invocation duration, or remote action time. A drop in action
+time alone does not establish faster builds. For an aggregate trend, drill down
+to a comparable workload (for example the same CI job and target set) and check
+whether its duration moved or whether the mix of invocations changed. Keep the
+aggregate and the matched result separate; if only one is available, say what
+it cannot establish.
+
 ## Project month-to-date usage
 
 - Use `dailyUsage` to find the latest reported day (the array may not start on day 1).

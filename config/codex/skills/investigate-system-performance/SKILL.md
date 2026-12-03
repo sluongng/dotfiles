@@ -53,6 +53,12 @@ Record:
 - correctness, API, complexity, memory, and rollout constraints
 - the success threshold or budget
 
+For an elapsed-time claim, name the start and end events that answer the
+question: first usable result or successful completion, as applicable. If the
+timer omits time the user pays (such as queueing, transfers, or rendering),
+report it as a component metric, not observed end-to-end impact. Use the same
+boundaries on both sides.
+
 When the task continues a known experiment, locate its revision, runner,
 fixtures, and results before building a new probe. Reuse the parts that still
 match the question, preserve the original, and add controls for what the earlier
@@ -247,6 +253,11 @@ alignment changes, thermal behavior, frequency scaling, or shared-host load.
 
 If the candidate loses or the mechanism does not move as predicted, revise the
 hypothesis or benchmark. Do not rationalize the result after the fact.
+
+When claiming an improvement beyond the inputs used to tune the change, check
+at least one relevant workload that did not guide tuning. An existing realistic
+fixture is enough if it exercises the claimed path. If none is available, limit
+the claim to the measured inputs instead of expanding the benchmark by default.
 
 ### 8. Report and operationalize
 
