@@ -24,7 +24,15 @@ refreshes, use `$buck2-stack-maintainer` instead.
 - State the target user workflow first: BCR consumption, Go rules, Gazelle-style
   generated repos, Starlark compatibility, IDE/build-service integration, or
   workflow bootstrap.
-- Compare Bazel behavior from source or docs against current Buck2 source.
+- Compare the same small consumer workflow on both tools. State the behavior
+  a migrating user must keep, then trace one input through the first boundary
+  where the tools differ. For example, check whether a registry dependency
+  resolves and makes the expected label usable before comparing whole builds.
+  Separate identical results from identical APIs or internals; none
+  implies the others.
+- Label what you demonstrated with a running fixture, what follows from
+  inspected source, and what remains proposed. Before recommending a shim,
+  compare the supported path and say which caller expectation the shim preserves.
 - Separate compatibility layers:
   - public Starlark API surface
   - repo/module resolution
@@ -55,6 +63,7 @@ refreshes, use `$buck2-stack-maintainer` instead.
 
 ## Output
 
-Return a decision matrix or implementation plan with source evidence, concrete
-gaps, recommended first tickets, validation commands, and any release or workflow
-risks.
+For research, give the recommended path, the first proven gap or unresolved
+boundary if any, and validation needed for the next decision. For
+implementation, report what now works through the consumer fixture, what
+remains different or unverified, and any release or workflow risks.
