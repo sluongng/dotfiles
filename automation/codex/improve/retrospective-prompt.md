@@ -72,3 +72,11 @@ what changed and why, link to the changed files, and report validation results
 and any blockers. For a no-change run, briefly explain why. Keep raw chat IDs,
 receipt fields, and hashes out of this report. The host checks and records the
 receipt after your turn ends; do not claim that it has already done so.
+
+Only if the user has a concrete action to take or a decision or review that
+cannot proceed without them, add one final Markdown paragraph starting with
+`**Your action:**` or `**Your review:**`, followed on the same line by the
+specific request. Omit that paragraph for routine reports, completed automatic
+improvements, and blockers the next scheduled run can handle on its own. Do not
+add an empty, “none,” or optional-review placeholder. This is a presentation
+signal only; it does not change run receipt or validation requirements.
