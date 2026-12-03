@@ -105,6 +105,12 @@ For exit codes:
 - Exit nonzero for auth failure, invalid input, network failure, parse failure, API error, or incomplete upload/download.
 - When `doctor --json` exists, make it usable even when auth is missing. It should report missing auth rather than crashing.
 
+When stream routing or prompts matter, pass input and output streams into the
+command so a fixture can exercise its real output, diagnostics, and exit status
+without a terminal or live write. For asynchronous commands, distinguish
+accepted work from completed work. Where retry or cancellation is supported,
+validate that a representative interrupted operation leaves usable state.
+
 ## Pagination and breadth
 
 Start shallow by default. Add explicit knobs for breadth:
