@@ -15,7 +15,8 @@ request reference for this workflow.
 
 Compare the relevant evidence from two invocations to explain why actions are
 rebuilt or produce divergent outputs. Start from the action or difference the
-user supplied; use the first shared cache miss when no specific action is known.
+user supplied. Use the first shared miss only when investigating misses common
+to both runs and no specific action is known.
 
 ## Workflow
 
@@ -34,23 +35,29 @@ user supplied; use the first shared cache miss when no specific action is known.
 - If canonical is missing, fall back to the only structured command line and note the limitation.
 - Some entries may have `commandLineLabel=null`; filter them out to avoid jq errors.
 
-### 2) Find the first shared AC miss
+### 2) Match the cache observations
 
-- Call `GetCacheScoreCard` for both invocations filtered to:
-  - `cache_type=AC`, `request_type=READ`, `response_type=NOT_FOUND`
-  - ordered by `start_time` ascending
-- Use `scripts/find_first_shared_ac_miss.py` to identify the earliest shared `{target, mnemonic}` with AC misses on both sides.
-- Record `target_id`, `action_mnemonic`, and `action_id` from each side for the next step.
+- Read action-cache (AC) scorecard entries for the supplied action, keeping hits
+  as well as misses. For a newly missing action, compare a baseline hit with a
+  candidate miss rather than filtering both invocations to misses.
+- When no action is known and the question is what both runs miss, use
+  `scripts/find_first_shared_ac_miss.py` on AC `READ`/`NOT_FOUND` entries
+  sorted by start time. Its earliest shared `{target, mnemonic}` is a starting
+  point: that grouping can match different actions, and request time is not
+  dependency order.
+- Record the status, `target_id`, `action_mnemonic`, and `action_id` from each
+  side for the next step.
 
-### 3) Locate the rerun action(s)
+### 3) Resolve the logical action and any recorded result
 
-- Call `GetExecution` with `inline_execute_response=true` for each invocation.
-- Filter executions by target label, mnemonic, and primary output path (if known) to disambiguate actions.
-- Capture:
-  - `action_digest` (Action proto in CAS)
-  - `action_result_digest` or `execute_response.result` (ActionResult)
-  - `execute_response.result` (stdout/stderr/output digests)
-  - `primary_output_path` to ensure you are comparing the correct action
+- Call `GetExecution` with `inline_execute_response=true` when execution evidence
+  is relevant. Match target label, mnemonic, and primary output path or another
+  stable action identifier; don't assume two entries with the same label and
+  mnemonic are the same action.
+- Record each `action_digest`, inline result or result digest when available,
+  and whether execution actually ran. A baseline cache hit need not have an
+  execution record. Use its recorded cache observation and any result captured
+  at the time; a new cache read describes current state, not the earlier run.
 
 ### 4) Diff Action and ActionResult
 
@@ -61,7 +68,15 @@ Focus on these common divergence points:
 - **Input root tree**: Compare `Action.input_root_digest`; if it differs, fetch both trees and identify differing file paths/digests. If only a few files differ, download and diff them.
 - **Command args / outputs**: Compare `Command.arguments`, `Command.output_files`, and `Command.output_directories`. Expect platform or toolchain mismatches to surface here.
 - **Env / platform properties**: Compare `Command.environment_variables` and `Action.platform.properties`. Treat differences as evidence of non-strict env or platform drift.
-- **Output digests**: Compare `ActionResult.output_files` and `output_directories`; if digests differ with identical inputs/commands, suspect non-determinism.
+- **Output digests**: Compare `ActionResult.output_files` and
+  `output_directories` when available. Before treating a difference as evidence
+  of nondeterministic execution, confirm the same logical action, the same
+  action digest and digest function, and an actual execution in both runs.
+  Check untracked inputs as a competing explanation.
+- **Same action digest, different cache result**: Check endpoint, instance,
+  effective cache partition, and read/write policy before attributing the
+  difference to changed inputs. Eviction or a missing prior upload may require
+  separate evidence.
 
 Prefer `bb explain` when input roots differ and compact execution logs are available to pinpoint exact input changes.
 
@@ -72,7 +87,9 @@ Prefer `bb explain` when input roots differ and compact execution logs are avail
 
 ## Response requirements
 
-- Summarize the root cause clearly and tie it to the earliest shared AC miss.
+- State the first verified divergence for the chosen action and what explains
+  it. If you found only a shared miss or a downstream difference, distinguish
+  that symptom from the cause and identify the next decisive observation.
 - Call out which of the divergence categories applies (inputs, command/outputs, env/platform, output digest).
 - When UI behavior matters, inspect `app/compare/compare_actions.tsx` or
   `app/compare/compare_invocations.tsx`.
