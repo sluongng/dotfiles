@@ -96,7 +96,10 @@ Use screenshots to infer workflow, UI vocabulary, fields, and confirmation point
 1. Read the source just enough to inventory resources, auth, pagination, IDs, media/file flows, rate limits, and dangerous write actions. If the docs expose OpenAPI, download or inspect it before naming commands.
 2. Sketch the command list in chat. Keep names short and shell-friendly.
 3. Scaffold the CLI with a README or equivalent repo-facing instructions.
-4. Implement the selected command families and only the requested write paths.
+4. Make one representative command work through the normal entry point first:
+   parse the arguments, perform the operation using a fixture or read-only
+   input, and check the output and exit status. Then extend the implemented
+   path to the remaining selected commands and only the requested write paths.
    Add diagnostics, discovery, ID resolution, or a raw escape hatch where they
    support those jobs.
 5. Install the CLI on PATH so `tool-name ...` works outside the source folder.
