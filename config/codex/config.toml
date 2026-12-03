@@ -74,6 +74,7 @@ raw_output_mode = false # Keep compact previews; Ctrl-T opens full tool details.
 show_tooltips = false
 alternate_screen = "always"
 fullscreen_transcript = true
+collapse_turn_details = true
 status_line = ["model-with-reasoning", "project-root", "git-branch", "context-used", "five-hour-limit", "weekly-limit", "codex-version"]
 session_picker_view = "dense" # Initial default; preserve the live UI selection on rerender.
 terminal_title = ["thread-id"]
