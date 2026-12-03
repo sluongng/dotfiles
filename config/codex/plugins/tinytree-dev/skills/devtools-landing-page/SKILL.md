@@ -18,6 +18,12 @@ description: Design, implement, or review B2B developer-tool landing pages, incl
 
 - Lead with the specific workflow outcome, not the category. Prefer "Review agent PRs before merge" over "AI-powered review automation".
 - Prefer real product proof near the primary message: UI screenshot, terminal command, code sample, trace, architecture flow, eval, benchmark, or short interactive demo.
+- When a terminal command or code sample is the proof, check the exact example
+  on the advertised version, show its observable outcome, and link to a
+  quickstart or runnable example when available.
+- Label mockups and experiments as such. Distinguish shipping integrations
+  from previews and proposals; do not present any of them as evidence of
+  production adoption without a source showing that use.
 - Keep early-stage pages narrow. Use one primary persona and one primary CTA unless the startup truly supports both product-led and sales-led motions.
 - Pair developer-native proof with buyer-safe reassurance: docs, SDKs, install commands, GitHub stars, changelog, security posture, compliance, integration ecosystem, cost, reliability, or customer logos.
 - Use trust only when it is real. Do not invent logos, quotes, usage metrics, compliance claims, or benchmark numbers.
