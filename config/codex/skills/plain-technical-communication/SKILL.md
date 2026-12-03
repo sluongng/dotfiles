@@ -120,7 +120,8 @@ a reason to reformat otherwise unchanged content.
 - When ranking options already discussed, account for each material candidate
   the user asked you to compare. Lead with the recommendation, but say why an
   alternative was deferred, excluded, or grouped. Keep distinct mechanisms
-  separate when their costs or prerequisites differ.
+  separate when their costs or prerequisites differ. When a tradeoff decides
+  the recommendation, name what would make the other option preferable.
 - For conference proposals, keep the abstract short and focused on the
   audience's problem, mechanism, and takeaways. Put adoption evidence and
   detailed source qualifications in supporting notes. Naming the speaker's
@@ -129,7 +130,11 @@ a reason to reformat otherwise unchanged content.
 - Introduce terminology before using it heavily. For readers outside the
   project's ecosystem, briefly explain necessary concepts and link their
   authoritative overview or core documentation rather than assuming familiarity.
-  Use concrete examples when they help explain an abstract mechanism.
+  When an example carries the argument, start with the smallest recognizable
+  case. Show the input and result, then name the rule that explains it. If the
+  result is surprising, state the plausible expectation it overturns. Reuse
+  the case when comparing designs and say which assumption changes. An example
+  illustrates a rule; it does not establish that it holds for every case.
 - Keep setup and development guides focused on required setup, use, and
   compatibility information. Describe the fields and actions the operator
   actually controls. If a default mapping or integration manages internal IDs
