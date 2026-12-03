@@ -11,6 +11,14 @@ evidence.
 
 ## Start With Live State
 
+Start from the user's visible symptom, then select the read-only check that
+separates the most likely states. Say what result would change the next action;
+do not turn the checks below into a mandatory sweep. For example, if AirPods
+show as connected but cannot be selected for output, check `wpctl status`.
+No matching sink points toward audio-device registration; a present sink that
+isn't the default points toward output selection. Neither observation alone
+proves that audio plays.
+
 - For Hyprland: inspect `hyprctl configerrors`, `hyprctl binds`, `hyprctl clients
   -j`, active workspace, and the effective config files.
 - For services: inspect `systemctl --user status`, relevant `journalctl --user`

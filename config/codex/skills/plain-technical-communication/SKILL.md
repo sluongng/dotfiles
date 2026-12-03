@@ -135,6 +135,11 @@ a reason to reformat otherwise unchanged content.
   result is surprising, state the plausible expectation it overturns. Reuse
   the case when comparing designs and say which assumption changes. An example
   illustrates a rule; it does not establish that it holds for every case.
+- For troubleshooting instructions, start with the symptom or exact error text
+  the reader can recognize. Explain what it establishes and what it leaves
+  ambiguous. Give a safe inspection step and name the output that changes what
+  the reader should do next. Verify example output against the real tool or
+  label it as illustrative; do not make a generic error sound like a diagnosis.
 - Keep setup and development guides focused on required setup, use, and
   compatibility information. Describe the fields and actions the operator
   actually controls. If a default mapping or integration manages internal IDs
