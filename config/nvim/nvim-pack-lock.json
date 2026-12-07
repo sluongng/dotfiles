@@ -21,11 +21,11 @@
       "src": "https://github.com/lewis6991/fileline.nvim"
     },
     "fzf-lua": {
-      "rev": "a3b5e6bebcc604d0286fffa1c4eb05b066a2a198",
+      "rev": "ab9617d6f61075aec53d648416d61aa9c0b1f8cf",
       "src": "https://github.com/ibhagwan/fzf-lua"
     },
     "indent-blankline.nvim": {
-      "rev": "fbc6d88222b5f75613cb95a22e89aa2f4e318a81",
+      "rev": "241f445e6b6e71880a5c535d450e36d9e85c9f61",
       "src": "https://github.com/lukas-reineke/indent-blankline.nvim"
     },
     "neotest": {
@@ -41,11 +41,11 @@
       "src": "https://github.com/hrsh7th/nvim-cmp"
     },
     "nvim-lspconfig": {
-      "rev": "76f4cafc49677a34dc8ad8142b773d78ab4a041e",
+      "rev": "06aa01dd2fbc5ae0b0da17789c04d1a2c793e731",
       "src": "https://github.com/neovim/nvim-lspconfig"
     },
     "nvim-metals": {
-      "rev": "a4b20656bf1014404dd63bf9fd5f22fcc50fee52",
+      "rev": "6b63c1c43613bcd5434cc01b0425fe0b5c02ba7f",
       "src": "https://github.com/scalameta/nvim-metals"
     },
     "nvim-nio": {
@@ -53,12 +53,12 @@
       "src": "https://github.com/nvim-neotest/nvim-nio"
     },
     "nvim-treesitter": {
-      "rev": "d3b72927d068ca6d30a7e2abf2eea660a14414a9",
+      "rev": "5cd21b87616e532f40c0dea11ec35b42e3301d17",
       "src": "https://github.com/nvim-treesitter/nvim-treesitter",
       "version": "'main'"
     },
     "nvim-web-devicons": {
-      "rev": "0dc0cfb0c6858041174a53c7aa4adaf65e994b3c",
+      "rev": "55ded669f2adc8bbf486a2f1a4c27e25d67f0e5e",
       "src": "https://github.com/nvim-tree/nvim-web-devicons"
     },
     "onedark.vim": {
