@@ -79,3 +79,13 @@ strict config health, and service/socket ownership. Report installed and running
 versions separately, including old unlinked executables or Browser workers that
 still need a guarded restart. Preserve whether the App was stopped; do not
 enable or launch it merely because its package was upgraded.
+
+An install-only upgrade can leave an older TUI running against the new voice
+helper on disk. If voice works in a fresh pane but fails to start in an older
+one, compare the affected pane's running CLI build with the helper it launches
+and check the startup log for a build mismatch before debugging audio devices.
+For a confirmed mismatch, leave active work alone. Once the turn ends, exit
+the old TUI before resuming the same thread with the installed CLI. Preserve
+its working directory and backend. Restarting the shared app-server does not
+replace the TUI binary. Report a successful helper handshake separately from
+a live voice test.
