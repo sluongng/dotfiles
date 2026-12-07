@@ -22,6 +22,21 @@ stack. Exclude unrelated dirt and do not submit/merge or publish upstream.
 If Gerrit is unavailable, report the concrete failure; do not restart it merely
 to complete a review handoff.
 
+## Present a patch comparison
+
+When the user asks to compare a cherry-pick or backport with its source in a
+CL, compare each commit's patch against its own parent. Scope the comparison
+to the union of paths changed by those commits or a narrower requested set;
+do not diff the two tip trees or include unrelated history from their merge
+base. Use `git range-diff SOURCE^! BACKPORT^! -- <paths>` when it pairs the
+patches. If it reports them as an addition and deletion, compare
+`git diff SOURCE^ SOURCE -- <paths>` with
+`git diff BACKPORT^ BACKPORT -- <paths>` directly. Publish the result as a
+clearly labeled comparison artifact, not as the implementation CL. Leave the
+reviewed candidate and upstream PR unchanged, and do not bind the comparison
+to the implementation's review-triggered continuation. Identify both exact
+revisions and say which revision any cited tests actually ran on.
+
 ## Open the review in the personal browser
 
 Use the available browser-control API and identify the personal profile from
