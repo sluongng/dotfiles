@@ -7,6 +7,7 @@ App, app-server service, SSH or Relay connection, or task ownership may change.
 
 - [Target topology](#target-topology)
 - [Ownership audit](#ownership-audit)
+- [Direct protocol probes](#direct-protocol-probes)
 - [Task-state semantics](#task-state-semantics)
 - [Guarded handoff](#guarded-handoff)
 - [App connection validation](#app-connection-validation)
@@ -85,6 +86,26 @@ With the desktop App running, also verify that the launcher environment contains
 as `/usr/lib/chatgpt/resources/codex ... app-server`. A short-lived bundled
 `app-server daemon version` probe is expected during startup; a persistent
 bundled app-server means the handoff fell back and can recreate writer conflicts.
+
+## Direct protocol probes
+
+For custom probes, check the installed CLI and daemon versions and confirm the
+socket owner first. `codex app-server proxy` forwards bytes between its
+stdin/stdout and the Unix control socket, including when invoked over SSH. It
+does not convert newline-delimited JSON into WebSocket frames. Use an HTTP
+Upgrade followed by WebSocket-framed JSON-RPC for the Unix socket; JSONL is for
+the separate `stdio://` listener. If a JSONL probe got no `initialize` response,
+try the correct framing before diagnosing a daemon failure or changing service
+state.
+
+An `initialize` response proves transport connectivity, not turn delivery. If an
+end-to-end prompt test is authorized, use a fresh disposable idle thread, resolve
+its full UUID from the second client, and verify that the owning client observes
+the same accepted turn ID complete. For an authorized prompt to an existing
+thread, coordinate with its owning client: the idle check is not atomic, and
+`turn/start` can steer a concurrent turn. If delivery is uncertain, check the
+owning client rather than retrying. Report only the paths tested; a local socket
+test does not verify SSH, Relay, or a particular App.
 
 ## Task-state semantics
 

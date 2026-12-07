@@ -62,6 +62,12 @@ not prove Desktop is attached or that scheduled jobs execute successfully; pair
 process evidence with recent task or job outcomes. Do not assume macOS process
 names or `caffeinate` on Linux.
 
+If a direct app-server probe does not answer, check the socket and transport
+framing before treating it as a dead service. See
+[Direct protocol probes](../upgrade-codex-stack/references/remote-access.md#direct-protocol-probes)
+for why a JSONL probe fails against the WebSocket-based socket, including via
+the SSH proxy. An audit alone does not authorize submitting a test turn.
+
 ### TUI feature availability
 
 A true flag in `codex features list` does not prove that a UI action is
