@@ -180,6 +180,13 @@ later daily scan.
 
 - List recent and pinned tasks. Read the latest result for tasks tied to a live
   candidate instead of relying on the title.
+- If a candidate has no ledger route, or a new handoff groups multiple cases,
+  check recent local results for each case's original permalink or stable case
+  ID; use a supplied invocation or execution ID to confirm a match when
+  available. Carry the matching result, evidence scope, and unresolved questions
+  into the brief, even if the earlier thread had a different title or the new
+  handoff needs a fresh thread. Refresh facts that can change; do not make a
+  child redo a completed diagnosis or apply it to cases it did not cover.
 - Map each action to an existing task when one already owns that work. Avoid
   proposing a duplicate task for the same PR, customer incident, or trip.
 - Reconcile ledger task routes with live thread status. Record the exact thread
