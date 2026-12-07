@@ -42,9 +42,35 @@ already-open pane or resume the verified thread interactively with
 `codex resume --remote unix:// --cd '<original-cwd>' --include-non-interactive '<thread-id>'`
 using the shared app-server, as in the [tmux task windows skill](../../tmux-task-windows/SKILL.md).
 Do not replay the job prompt, interrupt an active writer, or steal focus. If
-the thread or its availability cannot be verified, show that invocation's
-saved report and distinguish the read-only fallback from an interactive resume.
+the thread or its availability cannot be verified, keep the invocation's saved
+report available for manual reading. Use a pager only when a read-only fallback
+is acceptable; it does not satisfy a request for interactive follow-up.
 Verify the handoff without firing the timer or changing its schedule.
+
+For a job explicitly configured to surface only actionable results, skip the
+startup window. At completion, open a window only when that invocation's fresh
+final reply identifies a concrete decision, action, or review for the user and
+its exact thread can be resumed. If the route is unavailable, keep the report
+but do not open a pager or placeholder. On this workstation the installed
+helper checks for `**Your action:** <request>` or `**Your review:** <request>`
+on the final nonblank line; routine reports omit that line. Check the effective
+per-job policy. Verify with a routine result that opens no window and an
+actionable result that can open only the original thread.
+
+For an authorized one-job headless change, inspect the effective service with
+`systemctl --user cat 'codex-automaton@<id>.service'`. If tmux is attached by
+the shared drop-in, use an instance-specific drop-in that sorts after all
+drop-ins contributing to the affected lists (for example,
+`99-headless-run.conf` after `90-tmux-run-view.conf`). Reset only those hook
+lists, then restore every non-presentation command in
+its original order, including Aton's attempt-preparation and terminal-record
+hooks. Copy their arguments from the installed unit, including its effective
+roots and systemd expansions. Leave the definition, timer and shared drop-in
+alone. Reload user units, then check `DropInPaths` and the affected
+`ExecStartPre`/`ExecStopPost` lists with `systemctl --user show`; confirm the
+effective hook lists match the originals minus the tmux commands and the next
+trigger is unchanged. Do not start the service to test presentation unless
+asked.
 
 ## Definition shape
 
