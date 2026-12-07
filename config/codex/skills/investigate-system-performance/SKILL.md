@@ -176,6 +176,16 @@ Use `pprof` for supported runtimes and `perf` for Linux CPU and hardware-counter
 detail, but follow the repository's established profiler first. Verify that
 symbols, sampling frequency, build mode, and workload make the profile useful.
 
+For a Go profile the user wants to inspect interactively, use
+`go tool pprof -no_browser -http=127.0.0.1:PORT` on the original artifact.
+Select the sample type that answers the question (for example, `inuse_space`
+for retained heap). Verify the view loads and open it in the intended
+browser when requested. Keep private profiles off shared report hosts. If
+inferring a release from a profile, verify the executable mapping and
+symbolized addresses against the candidate binary. A matching build ID can
+narrow candidates; it does not by itself establish the release or what is
+running now.
+
 For a distributed system, also map time and work across stages, queues, fan-out,
 retries, serialization, payload sizes, and remote dependencies. When an
 optimization skips or defers work on one path, check whether the work disappears
