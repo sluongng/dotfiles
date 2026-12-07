@@ -82,6 +82,15 @@ Report "started" separately from "completed".
   window at the artifact's directory, using a readable pager such as `less`.
   Keep the report's source path and freshness clear. Do not start another model
   run just to display an existing artifact, or rerun work to manufacture output.
+- For a local HTML report delivered in the Codex TUI, include its literal
+  absolute path on its own line (in double quotes if it contains spaces) so
+  the configured tmux Ctrl-click opener can open it in the browser. A labeled
+  Markdown file link may go to Codex's document viewer instead: tmux can see
+  the label without receiving the path. When asked to open the report, use
+  the browser rather than a pager. If a click fails,
+  check what the pane actually receives before changing terminal settings.
+  A local path is not a remote-access URL; give an existing authorized web
+  route when applicable, but do not publish just to make a link clickable.
 - Keep the canonical review artifacts ANSI-free and editor-friendly: use
   Markdown for narrative reports and `.diff` for full patches. If terminal
   color is requested, provide a separately labeled pager rendering (for example,
