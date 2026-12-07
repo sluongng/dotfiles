@@ -62,13 +62,21 @@ python3 ~/.codex/skills/daily-chief-of-staff/scripts/chief_reports.py publish \
 ```
 
 The parent includes the dated handoff receipt path and stable task/source ID in
-the brief, then records the child's actual thread UUID there after startup.
-At result delivery, match that stable ID in the receipt to resolve this child's
-exact UUID. The UUID need not be known when the brief is first created: publish
-after the work, when the startup receipt is available. Do not infer identity
-from shared `TMUX_PANE` or other environment values, the newest thread, or a
-guessed title match. If the exact route remains unavailable, report the delivery
-gap rather than publishing under another thread.
+the brief. After startup, link the child UUID only once it is tied to the
+verified pane and the task's own submitted turn. A subagent or fork can inherit
+the same prompt, timestamp, and working directory. When checking a rollout, use
+its own initial session metadata and origin, not inherited session records;
+exclude inherited copies as launch matches. If startup and prompt delivery are
+verified but the UUID is ambiguous, record the pane route without a thread link.
+
+At result delivery, match the stable ID and check the receipt's UUID against the
+actual child. Do not infer identity from shared `TMUX_PANE`, the newest thread,
+or a guessed title match. If the matching receipt entry's UUID is pending or
+wrong, use the actual UUID only if the child is independently tied to the
+task's own submitted turn. Note the pending or conflicting UUID for the parent
+to reconcile. The child does not rewrite the ledger or launch receipt. If the
+exact route remains unavailable, report the delivery gap rather than publishing
+under another thread.
 
 The helper publishes only the selected curated report, not a conversation or
 full-transcript export. Omit `--artifact` when no attachment is needed; repeat
