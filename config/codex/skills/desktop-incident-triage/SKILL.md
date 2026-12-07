@@ -1,6 +1,6 @@
 ---
 name: desktop-incident-triage
-description: "Diagnose Framework Desktop incidents involving CachyOS, Hyprland, login, window focus, Bluetooth audio, or local services from live state, and prepare hardware-support logs."
+description: "Diagnose Framework Desktop incidents involving CachyOS packages, Hyprland, login, window focus, Bluetooth audio, or local services from live state, and prepare hardware-support logs."
 ---
 
 # Desktop Incident Triage
@@ -27,6 +27,20 @@ proves that audio plays.
   `getty@tty1.service`, `/etc/sddm.conf`, and current VT placement.
 - For Bluetooth audio: inspect `bluetoothctl`, `wpctl status`, `pactl list
   cards short`, and whether a real PipeWire `bluez_card` or sink exists.
+
+## CachyOS Package Warnings
+
+When paru reports “marked out of date,” the flag describes the AUR recipe,
+not necessarily the installed package. Compare the installed version, the
+effective package source or updater, and the current AUR and compatible
+upstream versions. If a binary is involved, verify which executable runs;
+a user-local copy may shadow the packaged one.
+
+Fix the package or its update path rather than adding `NoWarn`. Use suppression
+only when the user explicitly wants it; leave unrelated exceptions alone.
+Distinguish a built and smoke-tested package from an installed, verified
+upgrade. A local upgrade can leave the AUR warning visible until the recipe is
+updated or the flag is cleared.
 
 ## Local Preferences
 
