@@ -87,6 +87,13 @@ final combined diff. Reverts and later reapplications can cancel out in the
 combined diff while leaving a broken intermediate PR. Review each layer's
 correctness and dependency/validation requirements, not only the final tree.
 
+When reviewability is in scope, ask reviewers which decision each layer lets
+them make and which prefix can land without the rest. Split out fixes or
+prerequisites that have their own rationale and validation. Keep producers and
+consumers together if separating them adds a review without a useful landing
+point. Report any layer offered for feedback but held from merge, and name
+what would unblock it.
+
 2. Implement the task in the main thread.
 
 Read the relevant code before editing. Make the narrowest change that completes
