@@ -117,6 +117,19 @@ A missing App directory or old paused records do not imply Aton jobs are absent
 or unhealthy. If the Aton CLI is unavailable, inspect the relevant existing
 files and user units and report that limitation without installing anything.
 
+For an Aton run that Mobile cannot mark as read, identify the exact Codex
+thread through the job's attempt receipt. On the shared app-server that
+serves Mobile, use an initialized client with experimental API support and
+call `thread/read` with `includeTurns: false`. Compare
+`result.thread.threadSource` and `result.readState` with an ordinary thread
+that returns read state. Legacy runs labeled `automation`
+can be readable but have no read state; a headless run labeled `user` can
+still have read state. Aton's attempt records, not the Codex source label,
+identify it as a scheduled run. Distinguish backend eligibility from
+persistence of the action and what was tested on the phone itself. A
+read-only audit does not authorize relabeling, closing writers, or restarting
+the server.
+
 Find recent automation-like threads:
 
 ```bash
