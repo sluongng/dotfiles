@@ -224,6 +224,10 @@ esac
 export GOPATH=$HOME/work/golang
 _path_append /usr/local/go/bin
 _path_append "${GOPATH}/bin"
+# Let Bazel repository rules reuse Go's build cache without inheriting HOME.
+if [[ -z "${GOCACHE:-}" ]] && command -v go >/dev/null 2>&1; then
+  GOCACHE="$(go env GOCACHE)" && export GOCACHE
+fi
 
 # Rust
 _path_append "$HOME/.cargo/bin"
