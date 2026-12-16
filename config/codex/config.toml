@@ -37,15 +37,14 @@ enabled = false
 [features]
 apply_patch_streaming_events = true
 code_mode = true
+code_mode_mcp_result_dedup = true
 code_mode_only = false
+code_mode_prewarm = true
 code_mode_tool_search = true
-default_mode_request_user_input = false
 defer_mailbox_preemption = true
 local_thread_store_compression = false
 memories = true
 prevent_idle_sleep = true
-runtime_metrics = true
-tui_extensions_statusline = true
 
 # Historical notes/history round trips used Astra and GPT-5.6 Luna/Terra/Sol.
 # Current scout/worker/reviewer roles use GPT-6 Luna and GPT-6.2 Sol; keep catalog defaults.
