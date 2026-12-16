@@ -4,7 +4,7 @@
 # CLI configuration reviewed against codex-cli v0.180.0-alpha.2 on 2026-12-16.
 # Shared App configuration is rendered here too; App runtime parity is checked separately.
 
-model = "gpt-6.2-sol"
+model = "gpt-6.3-astra"
 model_reasoning_effort = "high"
 model_verbosity = "medium"
 plan_mode_reasoning_effort = "xhigh"
@@ -32,9 +32,8 @@ voice = "sol"
 [tools.experimental_request_user_input]
 enabled = false
 
-# Stable defaults already enable the standalone Code Mode host and interruption,
-# multi-agent tools, plugin/skill discovery, Browser/computer use, and speed-mode availability.
-# Do not pin those defaults or enable unfinished experiments solely for freshness.
+# Code Mode, multi-agent tools, and the other opt-ins below are intentional.
+# Use the built-in defaults for plugin discovery, Browser, and speed modes.
 [features]
 apply_patch_streaming_events = true
 code_mode = true
@@ -79,8 +78,8 @@ status_line = ["model-with-reasoning", "project-root", "git-branch", "context-us
 session_picker_view = "dense" # Initial default; preserve the live UI selection on rerender.
 terminal_title = ["thread-id"]
 
-# Chrome DevTools MCP is disabled by default. The system CLI starts stdio MCP
-# servers on demand; the older desktop-bundled CLI starts them eagerly.
+# Chrome DevTools MCP is disabled by default. Both the system and
+# desktop-bundled CLIs support starting stdio MCP servers on demand.
 # Prefer the official Chrome plugin for an existing Chrome profile or the
 # built-in Browser for local web apps. For a deliberate Chrome DevTools session,
 # temporarily enable its stanza in ${CODEX_HOME:-~/.codex}/config.local.toml.
