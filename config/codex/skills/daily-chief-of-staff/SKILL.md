@@ -42,7 +42,7 @@ later daily scan.
 
 - Read the workspace's applicable `AGENTS.md` and ledger before querying live
   sources. Apply standing user exclusions to both new discoveries and historical
-  tasks or prepared results. Reconcile every `open`,
+  tasks or prepared results. Reconcile every in-scope `open`,
   `waiting`, or `blocked` entry during the scan; do not rely only on new
   notifications, mentions, pinned tasks, or recent-thread lists.
 - The ledger is an index, not proof of current external state. Re-open its
@@ -159,6 +159,11 @@ later daily scan.
 
 ### GitHub
 
+- Before building individual or bulk PR lookups from the ledger or search
+  results, filter out items under a no-monitoring instruction by stable PR ID
+  or queue scope. Ignore incidental matches in broad discovery. Do not extend
+  a queue-only hold to the whole repository: retain otherwise in-scope PRs
+  the user authored or explicitly assigned for review.
 - Inspect recently updated open PRs authored by the user and current direct
   review requests. Live-check only the candidates likely to need action.
 - Distinguish author work from reviewer, maintainer, release-owner, queue, and
@@ -167,6 +172,12 @@ later daily scan.
 - For each retained PR, state the exact current gate: review comment, missing
   push, conflict, requested review, failed check, merge queue, or external
   owner action. Link directly to the PR or decisive comment.
+- For a commitment gated on a release, verify that the exact fix is in the
+  applicable version and that the relevant artifact is publicly released or
+  otherwise available to the intended recipient. A merged PR, Git tag, draft
+  release, or successful build is not sufficient. Report deployment or
+  customer uptake separately and leave any outbound update unsent unless it
+  is authorized.
 - Defer routine human reviewer requests and pings to the recipient's local
   working days; avoid weekend outreach unless the user explicitly requests it
   or an urgent incident requires it. Record an explicit Monday or later
@@ -297,6 +308,12 @@ later daily scan.
   or unsaved result would be lost. Age, an idle-looking pane, a shell prompt,
   or absence from today's shortlist alone is not enough. Keep uncertain windows
   and report the unresolved classification instead of interrupting them.
+- When asked to consolidate by topic, group windows, not tasks. A finished
+  run can still need user action. Before closing a window, list each pending
+  review, reply, decision, or upcoming meeting brief in the agenda or cleanup
+  note with its original thread and available result links. Keep the window
+  if it is the only way to recover an item. Do not archive conversations or
+  change ledger status to tidy tmux.
 - For duplicate topic windows, prefer the active owner or otherwise the most
   relevant resumable route. Close only redundant windows that meet the stale
   checks; never stop competing active writers just to deduplicate the display.
