@@ -34,6 +34,15 @@ existing selection instructions. Update documentation when the change introduces
 new setup, migration, or compatibility requirements, or makes existing guidance
 incorrect. Keep the documentation change scoped to that need.
 
+## Shared desktop
+
+Leave the user's mouse, keyboard, and active window alone unless the user
+authorizes foreground desktop interaction. Prefer authorized APIs, CLIs, or
+browser-native tools that do not take over the desktop. An unavailable browser
+bridge or a failed browser action is not permission to fall back to physical
+input or a state inspection that steals focus. Continue through an authorized
+non-disruptive path; if none can complete the task, ask before taking over.
+
 ## GitHub CLI authentication
 
 Before declaring that the host has no GitHub CLI login or asking the user to
