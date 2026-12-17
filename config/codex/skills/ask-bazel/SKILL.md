@@ -100,6 +100,24 @@ historical worker behavior. If no known-good runtime endpoint exists, report
 that limit; do not label the assertion's origin or a platform configuration
 commit as the regression-causing change without evidence of the transition.
 
+### Strict repository environment and Gazelle caches
+
+For a repository-fetch failure after enabling strict repo env, check the
+effective rc flags and the environment exported by the process that launches
+Bazel. `--repo_env=NAME` forwards an exported value without hardcoding it;
+a value printed by `go env NAME` is not necessarily exported. After editing
+shell startup, verify from a fresh shell without ad hoc command-line values
+and tell the user to reload or replace the shell that actually launches Bazel.
+
+Check the pinned Gazelle version. In Gazelle 0.53.0, full host-cache mode
+(`GO_REPOSITORY_USE_HOST_CACHE=1`) needs `GOPATH` or `GOMODCACHE`, plus
+`GOCACHE`; module-only mode (`GO_REPOSITORY_USE_HOST_MODCACHE=1`) needs only
+`GOMODCACHE`. For a personal opt-in, prefer forwarding the needed variables
+by name in the home rc over weakening strict mode or changing team defaults.
+Distinguish Bazel's repository contents cache (local or remote) from Go's
+caches: a repository-tree hit can hide a fetch-time problem. Exercise a
+repository-cache miss when testing what Gazelle needs to fetch.
+
 ## Parallelization
 
 Spawn subagents when useful:
