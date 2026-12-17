@@ -157,7 +157,9 @@ cache/fallback path, trace which layer still enforces the prior input
 transformations, caller authorization, and content verification relevant to that
 path. Compare the old and new paths rather than assuming a shared API provides
 the same guarantees. Flag concrete lost guarantees, distinguishing regressions
-from behavior the task intentionally changes.
+from intentional behavior changes and pre-existing issues. For each proposed
+blocker, show what the diff introduces or worsens, or which task requirement
+it leaves unmet.
 Do not edit files, commit, publish, or delegate further. Return
 findings first, ordered by severity, with file/line references and concrete
 reasoning. If there are no actionable findings, say that clearly and mention
@@ -225,8 +227,9 @@ Record the error and reset time if reported; mark the review as skipped or
 incomplete due to the limit, not clean. Do not wait for the reset, repeatedly
 retry, or switch accounts or models unless the user requests it.
 
-Codex and Antigravity must still complete clean reviews of the final tree, and
-all valid findings from earlier completed Claude reviews must be resolved.
+Codex and Antigravity must still complete clean reviews of the final tree.
+Triage findings from earlier completed Claude reviews as below and resolve
+those that must be fixed in the current change.
 After fixes, repeat both remaining reviews; reuse a clean result only if the
 verified tree is unchanged. Once those requirements and normal validation are
 satisfied, proceed with any already-authorized commit and handoff without
@@ -240,8 +243,13 @@ unexplained incomplete output, or a failed Codex or Antigravity review.
 After all required reviews finish:
 
 - Combine and deduplicate their findings, retaining reviewer attribution.
-- Validate each finding against the live code.
-- Fix all valid findings in the main thread.
+- Validate each finding against the candidate and its base (the preceding
+  layer for a stack). When attribution is unclear, run the same focused check
+  on both if practical.
+- Fix findings within the authorized scope in the main thread. Report inherited
+  issues separately as follow-ups unless the change makes them worse or newly
+  reachable, or leaves an explicit task requirement unmet. Do not treat
+  reproducing a problem on the candidate as proof that the diff introduced it.
 - If a finding is invalid, document the reason briefly.
 - Rerun relevant formatting and tests after fixes.
 - Do not let reviewers patch the code.
