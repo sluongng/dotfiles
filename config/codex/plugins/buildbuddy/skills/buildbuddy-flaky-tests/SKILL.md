@@ -98,9 +98,16 @@ bazel test <label> --config=remote-minimal --nocache_test_results --runs_per_tes
 Use the sample invocation's branch, commit, flags, and environment if local
 reproduction does not fail.
 
-6. Fix the demonstrated cause, then validate with the target test. Choose a
-   repeat count based on the observed failure rate and runtime; increase it
-   only when more runs would materially strengthen the result.
+6. Fix the demonstrated cause. Before adding concurrency or resource management,
+   check whether an existing tool or library feature meets the failing case's
+   contract more simply. For missing diagnostics, distinguish an unexpected
+   failure from lost output on an expected failure. Compare the producer's
+   output with what the test received on the same attempt when possible.
+   Explain any narrower coverage, fallback behavior and cleanup on failure.
+   Do not present a targeted workaround as a general fix.
+   Validate with the target test. Choose a repeat count based on the observed
+   failure rate and runtime; increase it only when more runs would materially
+   strengthen the result.
 7. Report the flaky target label, ranking evidence, sample invocation links,
    PR-search result, reproduction result, and validation commands.
 
