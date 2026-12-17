@@ -73,6 +73,17 @@ service credential. Keep credential entry local and hidden, out of chat,
 command-line arguments, shell history, and repository files. Do not change the
 host-wide credential backend or substitute accounts as part of routine setup.
 
+## Credential-safe diagnostics
+
+Filter or redact before data reaches tool output, not just before writing the
+final answer. When checking authentication or effective configuration, return
+only the needed facts, such as a file path, option name, presence, or status.
+A grep of an option can print its secret value; do not dump environment
+variables, user-local rc files, or expanded commands that may contain keys or
+headers. Check stderr and disable shell tracing for credential-bearing steps.
+Scope delegated diagnostics the same way: ask for sanitized facts, not raw
+config or logs, and do not pass secret values in briefs.
+
 ## Language
 
 Keep conversation in English unless the user requests otherwise. The language
