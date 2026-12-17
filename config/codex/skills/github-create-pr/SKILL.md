@@ -19,9 +19,7 @@ Pause for title/body review only when the user explicitly requests a review-firs
 workflow. Default to commit-message-style PR metadata rather than canned GitHub
 template sections.
 
-Assume the usual workflow is co-development between the user and Codex, followed
-by handoff to a second human reviewer while CI runs. Use the draft-message
-guidance to optimize the PR body for reviewer understanding: explain the
+Use the draft-message guidance to help reviewers understand the
 problem, why the change is needed, the chosen approach, impact, tradeoffs,
 rollout constraints, and any intentionally omitted work. Do not use the PR body
 to prove that local validation happened unless the user or repo guidance asks
@@ -31,6 +29,11 @@ for validation in the body.
 
 1. Confirm the PR scope.
    - Run `git status -sb` and inspect the commit range that will be sent.
+   - For `buildbuddy-io/buildbuddy`, follow `$buildbuddy-pr-publish-ci` from
+     the start. Unless the user specifies otherwise, run `$dev-review-loop`
+     before committing or pushing, open ready for review, and finish the
+     hosted Claude review and fix cycle before requesting two human
+     reviewers. Do not stop at PR creation.
    - Preserve unrelated uncommitted changes and select only the intended task
      diff. Ask about scope only when the intended change cannot be separated
      confidently.
@@ -113,8 +116,10 @@ for validation in the body.
      workflows where the pushed branch name may differ from the local upstream.
 
 4. Open the PR.
-   - Default to a draft PR unless the user explicitly asks for a ready PR.
-   - Add named reviewers through GitHub's reviewer-request field or API.
+   - Follow the user's explicit choice first. Otherwise open ready for
+     review in `buildbuddy-io/buildbuddy` and default to draft elsewhere.
+   - Respect repository-specific review timing. Request reviewers through
+     GitHub's reviewer-request field or API.
      Reviewer assignment is distinct from an `@mention` in a description or
      comment; do not substitute or add mentions unless requested.
    - Prefer the GitHub connector or app for PR creation after the branch is
