@@ -160,27 +160,48 @@ def validated_layout(group):
     raise RuntimeError(f"Unsupported tmux layout for window {group[0]['window_id']}; expected JSON with exact pane IDs")
 
 
-def save(tmux, state, codex_home):
-    panes = tmux.panes()
-    if not panes:
+def save(tmux, state, codex_home, exclude_windows=()):
+    live = tmux.panes()
+    if not live:
         raise RuntimeError("No live tmux panes to save")
-    for group in groups(panes):
+    excluded = set(exclude_windows)
+    unknown = excluded - {pane["window_id"] for pane in live}
+    if unknown:
+        raise RuntimeError(f"Unknown excluded tmux windows: {', '.join(sorted(unknown))}")
+    panes = [pane for pane in live if pane["window_id"] not in excluded]
+    if not panes:
+        raise RuntimeError("Excluding these windows would leave nothing to save")
+    omitted = {}
+    for group in groups(live):
         if int(group[0]["window_linked_sessions"] or "1") > 1:
             raise RuntimeError("Linked windows across tmux sessions need manual reconciliation")
+        window = group[0]["window_id"]
+        if window in excluded:
+            if len(group) != 1 or group[0]["pane_current_command"] != "codex":
+                raise RuntimeError(f"Excluded tmux window {window} must contain one Codex pane")
+            omitted[window] = group[0]
+            continue
         validated_layout(group)
-    sessions = tmux.rows("list-sessions", ("session_name", "session_width", "session_height"))
-    clients = tmux.clients()
-    state.mkdir(mode=0o700, parents=True, exist_ok=True)
-    label = dt.datetime.now().astimezone().strftime("%Y%m%dT%H%M%S%z")
-    root = Path(tempfile.mkdtemp(prefix=label + "-", dir=state))
+    session_names = {pane["session_name"] for pane in panes}
+    sessions = [
+        session for session in tmux.rows("list-sessions", ("session_name", "session_width", "session_height"))
+        if session["session_name"] in session_names
+    ]
+    clients = [client for client in tmux.clients() if client["window_id"] not in excluded]
     gaps, editor_buffers = [], 0
     db = None
     database = codex_home / "state_5.sqlite"
-    if database.is_file() and any(p["pane_current_command"] == "codex" for p in panes):
+    if database.is_file() and any(p["pane_current_command"] == "codex" for p in live):
         db = sqlite3.connect(database.as_uri() + "?mode=ro", uri=True)
-    sockets = nvim_sockets() if any(p["pane_current_command"] == "nvim" for p in panes) else {}
-    identity = [(p["session_name"], p["pane_id"], p["pane_pid"], p["window_id"]) for p in panes]
+    identity = [(p["session_name"], p["pane_id"], p["pane_pid"], p["window_id"]) for p in live]
     try:
+        for window, pane in omitted.items():
+            if db is None or find_thread(db, pane) is None:
+                raise RuntimeError(f"Excluded tmux window {window} has no exact Codex conversation")
+        state.mkdir(mode=0o700, parents=True, exist_ok=True)
+        label = dt.datetime.now().astimezone().strftime("%Y%m%dT%H%M%S%z")
+        root = Path(tempfile.mkdtemp(prefix=label + "-", dir=state))
+        sockets = nvim_sockets() if any(p["pane_current_command"] == "nvim" for p in panes) else {}
         for pane in panes:
             command, pid = pane["pane_current_command"], pane["pane_id"]
             pane["effective_pane_base_index"] = tmux.run("show-options", "-wAv", "-t", pane["window_id"], "pane-base-index")
@@ -200,20 +221,33 @@ def save(tmux, state, codex_home):
     finally:
         if db is not None:
             db.close()
-    after = [(p["session_name"], p["pane_id"], p["pane_pid"], p["window_id"]) for p in tmux.panes()]
+    current = tmux.panes()
+    after = [(p["session_name"], p["pane_id"], p["pane_pid"], p["window_id"]) for p in current]
     if after != identity:
         raise RuntimeError(f"Tmux panes changed during capture; latest was not moved ({root})")
+    for pane in current:
+        previous = omitted.get(pane["window_id"])
+        if previous is not None and (
+            pane["pane_current_command"] != previous["pane_current_command"]
+            or thread_prefix(pane) != thread_prefix(previous)
+        ):
+            raise RuntimeError(f"Excluded tmux window {pane['window_id']} changed during capture; latest was not moved ({root})")
     manifest = dict(
         saved_at=dt.datetime.now().astimezone().isoformat(), boot_id=boot_id(),
         sessions=sessions, panes=panes, clients=clients, gaps=gaps,
     )
+    if excluded:
+        manifest["excluded_windows"] = sorted(excluded)
     write_json(root / "manifest.json", manifest)
     # Keep dated snapshots; atomically publish only a complete manifest.
     link = state / (".latest-" + root.name)
     link.symlink_to(root.name)
     os.replace(link, state / "latest")
-    return dict(snapshot=str(root), windows=len(groups(panes)), panes=len(panes),
-                codex=sum("codex" in p for p in panes), editor_buffers=editor_buffers, gaps=gaps)
+    result = dict(snapshot=str(root), windows=len(groups(panes)), panes=len(panes),
+                  codex=sum("codex" in p for p in panes), editor_buffers=editor_buffers, gaps=gaps)
+    if excluded:
+        result["excluded_windows"] = manifest["excluded_windows"]
+    return result
 
 
 def window_marker(root, group):
@@ -388,7 +422,11 @@ def main():
     parser.add_argument("--state-dir", type=Path, default=Path.home() / ".local/state/tmux-reboot")
     parser.add_argument("--socket", type=Path, help="Explicit tmux socket path")
     actions = parser.add_subparsers(dest="action", required=True)
-    actions.add_parser("save")
+    save_action = actions.add_parser("save")
+    save_action.add_argument(
+        "--exclude-window", action="append", default=[], metavar="WINDOW_ID",
+        help="Omit an exact tmux window ID containing one resolved Codex pane (repeatable)",
+    )
     for action in ("plan", "restore"):
         sub = actions.add_parser(action)
         sub.add_argument("--snapshot", type=Path)
@@ -400,7 +438,7 @@ def main():
     try:
         if args.action == "save":
             home = Path(os.environ.get("CODEX_HOME", Path.home() / ".codex")).expanduser().resolve()
-            out = save(tmux, args.state_dir.expanduser(), home)
+            out = save(tmux, args.state_dir.expanduser(), home, args.exclude_window)
         else:
             root = (args.snapshot or args.state_dir / "latest").expanduser().resolve(strict=True)
             saved = json.loads((root / "manifest.json").read_text())

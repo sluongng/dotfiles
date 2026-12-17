@@ -23,6 +23,16 @@ not tmux panes. Local Codex history remains authoritative; the snapshot
 does not export raw conversations or copy scrollback. The private default
 location is **~/.local/state/tmux-reboot/**.
 
+When asked to keep only the latest run of a recurring automation or agenda,
+identify each series by its stable task or automation identity and confirmed
+run timestamp, not just its window title. Keep distinct work and mixed windows.
+Pass each verified older single-Codex-pane window's exact ID to **save**, for
+example `save --exclude-window '$12' --exclude-window '$19'`. Exclusions leave
+live windows, focus, and conversation history untouched. An excluded active
+window cannot be reselected on restore. Verify the omitted window IDs, saved
+counts, and retained exact thread UUIDs in the snapshot before using it for
+recovery. Without exclusions, save all windows.
+
 Inspect the resulting counts, editor captures and any gaps. Use **plan** to
 check the saved metadata against the live server; an isolated **--layout-only**
 restore on a new socket can check that the saved layouts recreate without
