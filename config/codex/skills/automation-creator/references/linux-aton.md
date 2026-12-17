@@ -72,6 +72,18 @@ effective hook lists match the originals minus the tmux commands and the next
 trigger is unchanged. Do not start the service to test presentation unless
 asked.
 
+## Archive threads from a specific job
+
+For an explicit archive request, resolve the exact job ID and any requested
+run window. Enumerate that job's terminal `attempts.jsonl` records and verify
+each linked Codex thread against its rollout, as above. Do not select by title,
+cwd alone, or all automation-origin threads. Archive the verified completed
+threads through Codex without editing Aton records or changing timers. Leave
+active threads or unverified matches alone. If asked to close matching tmux
+windows, close only windows verified to belong to those runs; keep mixed or
+active windows and report headless runs separately. Verify the archive and
+window outcomes independently.
+
 ## Definition shape
 
 Choose the actual name, cwd, timezone, prompt, and permissions for the job. The
