@@ -120,6 +120,14 @@ entries survive conversion before sending the job. A completed spool job does
 not prove the physical output is correct; do not automatically resend a queued
 job or reprint after a reported defect without the user's authorization.
 
+## 3D printing
+
+When several compatible filament colors are loaded and the user hasn't chosen
+one or delegated the choice, offer the options and wait for their choice before
+any step that locks in the filament or can start printing, including queueing
+on an idle printer. Continue reversible preparation in the meantime. Verify
+the spool mapping before starting the print.
+
 ## Internal APIs
 
 Prefer one clear internal API over parallel methods or compatibility wrappers
