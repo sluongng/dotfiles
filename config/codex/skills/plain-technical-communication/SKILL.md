@@ -135,6 +135,11 @@ a reason to reformat otherwise unchanged content.
   result is surprising, state the plausible expectation it overturns. Reuse
   the case when comparing designs and say which assumption changes. An example
   illustrates a rule; it does not establish that it holds for every case.
+- When explaining a compatibility regression, start the causal explanation
+  with the receiving component's rule. Trace the same case before and after
+  the upgrade. Show the concrete value and rule in each version and explain
+  how a change in either could affect acceptance. Distinguish defaults from
+  verified settings and a local reproduction from proof of the reported cause.
 - For troubleshooting instructions, start with the symptom or exact error text
   the reader can recognize. Explain what it establishes and what it leaves
   ambiguous. Give a safe inspection step and name the output that changes what
@@ -162,6 +167,11 @@ a reason to reformat otherwise unchanged content.
 - For requirements, use a shape such as: “Under [conditions], [subject] must
   [behavior] with [verifiable criterion].” Follow the document's chosen modal
   convention. Resolve or flag missing criteria rather than making them up.
+- When adding a protocol value or option alongside a close existing analogue,
+  read the two entries together. Match the nearby wording and level of detail
+  and describe what is different. If an existing shared rule already covers
+  both entries, do not repeat it for only the new one. Preserve any genuinely
+  new compatibility requirement.
 - Return the requested artifact, not a narration of these internal checks.
 - For a standalone report, use an attachment or link the user can open in their
   client when available. A host-local path alone does not establish access from
