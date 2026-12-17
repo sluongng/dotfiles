@@ -149,9 +149,17 @@ audited CLI version and review date, even when no settings need changing or
 installation/activation is deferred. The comment records compatibility review,
 not the installed or running version; never advance it without that audit.
 Rerender through the existing config renderer, preserving local trust and
-runtime-managed state. Verify that the live comment matches the source and,
-for a comment-only update, that the parsed effective settings are unchanged.
-If rendering is blocked, report source and live marker state separately.
+runtime-managed state. For a comment-only update, render first with private
+copies of the live target and renderer inputs (the renderer can sync trust and
+runtime files from the target). Compare parsed settings without printing
+values. If the candidate would change a live choice, such as the selected
+model, do not overwrite it or promote it to a shared default. Use a supported
+local overlay only if it preserves the setting; the renderer does not merge
+duplicate TOML keys. Otherwise, for this comment-only change, update just the
+existing marker in the live file if it is unambiguous. Recheck that the live
+files still match the snapshots before applying, then verify the marker and
+parsed settings afterward. If the live marker cannot be updated safely, report
+the source and live marker states separately.
 
 If a service is stale after the package build or installation, report its exact
 restart command and current impact.

@@ -26,6 +26,13 @@ For each material feature, report:
 6. a concrete way to test it;
 7. whether a dotfiles change is required, recommended, optional, or unnecessary.
 
+When reviewing existing overrides, distinguish removing a redundant setting
+from turning a feature off. Compare effective flags with and without the
+setting in private config copies for each build that reads it. Stable does not
+mean enabled by default. Keep deliberate pins unless asked to change them;
+to follow future upstream defaults, leave the setting unset rather than
+pinning today's value.
+
 For TUI behavior, use the TUI feature-availability check in
 [Codex Local Audit](../../codex-local-audit/SKILL.md#tui-feature-availability)
 before claiming a feature is usable in the current setup.
