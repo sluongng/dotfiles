@@ -128,7 +128,12 @@ any step that locks in the filament or can start printing, including queueing
 on an idle printer. Continue reversible preparation in the meantime. Verify
 the spool mapping before starting the print.
 
-## Internal APIs
+## Shared code and internal APIs
+
+Before proposing a broad refactor of a production-critical path, check whether
+existing settings or a small change at the caller can meet the goal. Compare
+the guarantees and side effects, not just diff size. Prefer the narrower
+change when it suffices; otherwise explain what requires the broader change.
 
 Prefer one clear internal API over parallel methods or compatibility wrappers
 when migrating the known callers is a small, bounded refactor. Retain a
