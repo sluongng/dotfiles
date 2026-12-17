@@ -16,11 +16,24 @@ commit as its own dependent CL; preserve logical commit boundaries and existing
 Change-Ids when updating a review. Do not flatten a stack for presentation.
 Do not create a worktree solely to display an already prepared worktree.
 
+When asked to update a CL with an example or explanation “in the comment,”
+use the referenced file or symbol and the surrounding request to distinguish
+a source comment from a review reply. If they point to the source, edit the
+file and verify the source change in the uploaded patch set when authorized.
+Do not post a Gerrit inline comment as a substitute for a patch-set update.
+A review reply still needs its own authorization.
+
 Inspect the actual upload result and query the returned changes. Verify each
 current revision, parent chain, project, and review target against the committed
 stack. Exclude unrelated dirt and do not submit/merge or publish upstream.
 If Gerrit is unavailable, report the concrete failure; do not restart it merely
 to complete a review handoff.
+
+If the verified base contains unmerged prerequisites that Gerrit does not show
+in the current relation chain, link their CLs separately and say where review
+should start. Distinguish the actual parent chain from prerequisites folded into
+the base, and do not call the first visible CL independently landable if it
+depends on that unmerged work.
 
 ## Present a patch comparison
 
