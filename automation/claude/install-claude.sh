@@ -188,6 +188,9 @@ main() {
 
   # Local plugin marketplace.
   register_marketplace
+  if command -v claude >/dev/null 2>&1 && [ -x "${HOME}/.dotfiles-private/install-claude.sh" ]; then
+    "${HOME}/.dotfiles-private/install-claude.sh"
+  fi
 }
 
 main "$@"

@@ -255,6 +255,11 @@ command -v bat >/dev/null 2>&1 && alias cat=bat
 command -v eza >/dev/null 2>&1 && alias ls=eza
 # alias bazel=bazelisk
 
+# Optional machine-local shell customizations.
+if [[ -r "$HOME/.dotfiles-private/shell.zsh" ]]; then
+  source "$HOME/.dotfiles-private/shell.zsh"
+fi
+
 # Run Codex on the Windows desktop through the key-only SSH connection.
 codex-win() {
   emulate -L zsh

@@ -53,7 +53,9 @@ Edit shared skills in `config/codex/skills`; both tools pick up the change.
 directories to Claude Code as `strict: false` plugins, so Claude reads the same
 `skills/` trees without a second manifest. Desired enabled state lives in
 `enabledPlugins` in `settings.json`, mirroring `[plugins.*]` in the Codex
-config.
+config. When the Claude CLI is available, the installer also runs
+`~/.dotfiles-private/install-claude.sh` if executable. Keep private marketplace
+registration and plugin selection there, outside this checkout.
 
 Validate after editing:
 
