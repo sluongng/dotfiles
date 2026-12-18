@@ -26,6 +26,8 @@ STATE_DIR = Path(os.environ.get("XDG_STATE_HOME", Path.home() / ".local/state"))
 EVENTS_PATH = STATE_DIR / "events.jsonl"
 ACK_PATH = STATE_DIR / "acknowledged.json"
 PANE_RE = re.compile(r"^%\d+$")
+# Codex uses the first 29 UUID characters followed by "..." as its tmux title.
+THREAD_PREFIX_RE = re.compile(r"^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{5}")
 CODEX_STATE_DB = Path.home() / ".codex/state_5.sqlite"
 CODEX_PROJECTS_LOCAL = Path.home() / ".codex/projects.local.toml"
 CODEX_DESKTOP_LOG_ROOT = STATE_DIR.parent / "codex/logs"
@@ -61,6 +63,7 @@ class Pane:
     title: str
     busy: bool = False
     pane_index: str = "0"
+    server_started: int = 0
 
 
 @dataclass(frozen=True)
@@ -212,7 +215,7 @@ def active_tmux_client() -> tuple[str, str] | None:
                 "tmux",
                 "list-clients",
                 "-F",
-                "#{client_tty}\t#{client_activity}\t#{session_name}",
+                "#{client_tty}\t#{client_activity}\t#{session_name}\t#{client_flags}",
             ],
             check=True,
         )
@@ -221,16 +224,16 @@ def active_tmux_client() -> tuple[str, str] | None:
     clients = []
     for line in output.splitlines():
         fields = line.split("\t")
-        if len(fields) != 3:
+        if len(fields) != 4:
             continue
-        tty, activity, session = fields
+        tty, activity, session, flags = fields
         try:
-            clients.append((int(activity), tty, session))
+            clients.append(("focused" in flags.split(","), int(activity), tty, session))
         except ValueError:
             continue
     if not clients:
         return None
-    _, tty, session = max(clients)
+    _, _, tty, session = max(clients)
     return tty, session
 
 
@@ -271,23 +274,12 @@ def start_new_codex() -> bool:
         fields = created.split("\t")
         if len(fields) != 3 or PANE_RE.fullmatch(fields[2]) is None:
             raise RuntimeError(f"tmux returned an invalid new-window target: {created!r}")
-        created_session, window, pane_id = fields
+        created_session, _, pane_id = fields
         if created_session != session:
             raise RuntimeError("tmux created the new window in an unexpected session")
         _run(["tmux", "send-keys", "-t", pane_id, "-l", "codex"], check=True)
         _run(["tmux", "send-keys", "-t", pane_id, "Enter"], check=True)
-        _run(["tmux", "select-window", "-t", f"{session}:{window}"], check=True)
-        _run(["tmux", "select-pane", "-t", pane_id], check=True)
-        _run(["tmux", "switch-client", "-c", client_tty, "-t", session], check=True)
-        _run(
-            [
-                "hyprctl",
-                "eval",
-                'return hl.dispatch(hl.dsp.focus({window = "class:^(com.mitchellh.ghostty)$"}))',
-            ],
-            timeout=3,
-            check=True,
-        )
+        focus_tmux_pane(client_tty, pane_id)
     except (OSError, subprocess.SubprocessError) as error:
         log.error(f"Failed to start Codex in {project.name}: {error}")
         _notify("Could not start Codex", "The new tmux window could not be prepared.")
@@ -760,15 +752,20 @@ def busy_pane_ids(pane_roots: dict[int, str]) -> set[str]:
 
 
 def list_codex_panes() -> tuple[Pane, ...]:
-    fmt = "#{pane_id}\t#{session_name}\t#{window_index}\t#{window_active}\t#{pane_index}\t#{pane_pid}\t#{pane_current_command}\t#{pane_current_path}\t#{pane_title}"
+    fmt = (
+        "#{pane_id}\t#{session_name}\t#{window_index}\t"
+        "#{&&:#{session_attached},#{&&:#{window_active},#{pane_active}}}\t"
+        "#{pane_index}\t#{pane_pid}\t#{pane_current_command}\t#{pane_current_path}\t"
+        "#{start_time}\t#{pane_title}"
+    )
     try:
         output = _run(["tmux", "list-panes", "-a", "-F", fmt])
     except (OSError, subprocess.SubprocessError):
         return ()
     rows = []
     for line in output.splitlines():
-        fields = line.split("\t")
-        if len(fields) != 9 or fields[6] != "codex":
+        fields = line.split("\t", 9)
+        if len(fields) != 10 or fields[6] != "codex":
             continue
         rows.append(fields)
     pane_roots = {int(fields[5]): fields[0] for fields in rows}
@@ -782,7 +779,8 @@ def list_codex_panes() -> tuple[Pane, ...]:
                 window=fields[2],
                 active=fields[3] == "1",
                 project=project_name(fields[7]),
-                title=fields[8],
+                server_started=int(fields[8]),
+                title=fields[9],
                 busy=fields[0] in busy,
                 pane_index=fields[4],
             )
@@ -799,12 +797,14 @@ def natural_key(value: str):
 
 
 def order_panes(panes: tuple[Pane, ...]) -> tuple[Pane, ...]:
-    """Keep slots deterministic regardless of focus or completion state."""
+    """Map keys only within the session of the client that will receive presses."""
+    client = active_tmux_client()
+    if client is None:
+        return ()
     return tuple(
         sorted(
-            panes,
+            (pane for pane in panes if pane.session == client[1]),
             key=lambda pane: (
-                natural_key(pane.session),
                 natural_key(pane.window),
                 natural_key(pane.pane_index),
                 int(pane.pane_id[1:]),
@@ -1121,9 +1121,11 @@ def attention_transitions(
 
 def record_attention(pane: Pane, timestamp: float | None = None) -> None:
     timestamp = time.time() if timestamp is None else timestamp
+    prefix = THREAD_PREFIX_RE.match(pane.title)
     event = {
         "type": "agent-attention",
         "thread-id": None,
+        "thread-prefix": prefix[0] if prefix else None,
         "turn-id": f"tmux-{pane.pane_id[1:]}-{int(timestamp * 1_000_000)}",
         "cwd": pane.project,
         "tmux-pane": pane.pane_id,
@@ -1144,6 +1146,10 @@ def load_acknowledged() -> dict[str, str]:
 
 def load_pending(panes: tuple[Pane, ...]) -> tuple[Pending, ...]:
     pane_map = {pane.pane_id: pane for pane in panes}
+    if not panes:
+        return ()
+    # Pane IDs and their acknowledgements are local to one tmux server.
+    server_started = panes[0].server_started
     acknowledged = load_acknowledged()
     latest = {}
     try:
@@ -1157,6 +1163,9 @@ def load_pending(panes: tuple[Pane, ...]) -> tuple[Pending, ...]:
             continue
         if event.get("notification-policy") == "suppress":
             continue
+        timestamp = event.get("timestamp")
+        if not isinstance(timestamp, (int, float)) or timestamp < server_started:
+            continue
         pane_id = resolve_event_pane(event, panes)
         turn_id = event.get("turn-id")
         if pane_id not in pane_map or not isinstance(turn_id, str):
@@ -1165,7 +1174,7 @@ def load_pending(panes: tuple[Pane, ...]) -> tuple[Pending, ...]:
             pane_id=pane_id,
             turn_id=turn_id,
             project=project_name(event.get("cwd", "")),
-            timestamp=float(event.get("timestamp", 0)),
+            timestamp=timestamp,
         )
         current = latest.get(pane_id)
         if current is None or candidate.timestamp >= current.timestamp:
@@ -1173,22 +1182,26 @@ def load_pending(panes: tuple[Pane, ...]) -> tuple[Pending, ...]:
     unacknowledged = (
         item
         for item in latest.values()
-        if acknowledged.get(item.pane_id) != item.turn_id
+        if not pane_map[item.pane_id].busy and acknowledged.get(item.pane_id) != item.turn_id
     )
     return tuple(sorted(unacknowledged, key=lambda item: item.timestamp, reverse=True))
 
 
 def resolve_event_pane(event: dict, panes: tuple[Pane, ...]) -> str | None:
+    # A shared app-server can inherit a live but unrelated TMUX_PANE.
+    thread_id = event.get("thread-id") or event.get("thread-prefix")
+    prefix = THREAD_PREFIX_RE.match(thread_id) if isinstance(thread_id, str) else None
+    if prefix:
+        matches = [pane.pane_id for pane in panes if pane.title.startswith(prefix[0])]
+        if matches:
+            return matches[0] if len(matches) == 1 else None
     pane_id = event.get("tmux-pane")
-    pane_ids = {pane.pane_id for pane in panes}
-    if pane_id in pane_ids:
-        return pane_id
-    thread_id = event.get("thread-id", "")
-    if not isinstance(thread_id, str):
-        return None
-    # Codex truncates the terminal-title thread ID to a unique 29-char prefix.
-    matches = [pane.pane_id for pane in panes if pane.title.startswith(thread_id[:29])]
-    return matches[0] if len(matches) == 1 else None
+    for pane in panes:
+        if pane.pane_id == pane_id:
+            if prefix and THREAD_PREFIX_RE.match(pane.title):
+                return None
+            return pane_id
+    return None
 
 
 def airpods_device() -> tuple[str, bool] | None:
@@ -1241,25 +1254,27 @@ def audio_state() -> tuple[int | None, bool, bool]:
     return volume, muted, mic_muted
 
 
+def focus_tmux_pane(client_tty: str, pane_id: str) -> None:
+    # Let tmux resolve the current session, window and split in one command.
+    _run(["tmux", "switch-client", "-c", client_tty, "-t", pane_id], check=True)
+    _run(
+        [
+            "hyprctl",
+            "eval",
+            'return hl.dispatch(hl.dsp.focus({window = "class:^(com.mitchellh.ghostty)$"}))',
+        ],
+        timeout=3,
+        check=True,
+    )
+
+
 def switch_to_pane(pane: Pane) -> bool:
+    client = active_tmux_client()
+    # The user may have changed sessions since the last repaint.
+    if client is None or client[1] != pane.session:
+        return False
     try:
-        _run(["tmux", "select-window", "-t", f"{pane.session}:{pane.window}"], check=True)
-        _run(["tmux", "select-pane", "-t", pane.pane_id], check=True)
-        clients = _run(
-            ["tmux", "list-clients", "-F", "#{client_tty}\t#{client_activity}"]
-        ).splitlines()
-        if clients:
-            client_tty = max(clients, key=lambda row: int(row.split("\t")[1])).split("\t")[0]
-            _run(["tmux", "switch-client", "-c", client_tty, "-t", pane.session], check=True)
-        _run(
-            [
-                "hyprctl",
-                "eval",
-                'return hl.dispatch(hl.dsp.focus({window = "class:^(com.mitchellh.ghostty)$"}))',
-            ],
-            timeout=3,
-            check=True,
-        )
+        focus_tmux_pane(client[0], pane.pane_id)
         return True
     except (OSError, subprocess.SubprocessError, ValueError) as error:
         log.error(f"Failed to switch to {pane.pane_id}: {error}")
@@ -1431,8 +1446,10 @@ class DeckStateManager:
             for pane in attention_transitions(self._busy, panes):
                 record_attention(pane)
             self._busy = {pane.pane_id: pane.busy for pane in panes}
-            pending = load_pending(panes)
+            # Track transitions in the background, but never fill spare keys
+            # from another session.
             panes = order_panes(panes)
+            pending = load_pending(panes)
             now = time.monotonic()
             if now - self._app_threads_refreshed_at >= THREAD_REFRESH_SECONDS:
                 self._app_threads = recent_app_threads()
@@ -1461,6 +1478,29 @@ class DeckStateManager:
             daemon=True,
         ).start()
 
+    def handle_pane(self, pane: Pane):
+        worker = threading.Thread(
+            target=self._handle_pane, args=(pane,), name="codex-deck-pane", daemon=True
+        )
+        worker.start()
+        return worker
+
+    def _handle_pane(self, pane: Pane):
+        snapshot = self.snapshot
+        if not any(
+            p.session == pane.session
+            and p.pane_id == pane.pane_id
+            and p.title == pane.title
+            and p.server_started == pane.server_started
+            for p in snapshot.panes
+        ):
+            return
+        if switch_to_pane(pane):
+            for item in snapshot.pending:
+                if item.pane_id == pane.pane_id:
+                    acknowledge(item.pane_id, item.turn_id)
+                    break
+
     def handle_app_thread(self, thread: AppThread):
         worker = threading.Thread(
             target=self._handle_app_thread,
@@ -1476,16 +1516,7 @@ class DeckStateManager:
             return open_app_thread(thread)
 
     def _handle(self, kind: str, slot: int):
-        if kind == "pane" and slot < len(self.snapshot.panes):
-            pane = self.snapshot.panes[slot]
-            if switch_to_pane(pane):
-                pending = next(
-                    (item for item in self.snapshot.pending if item.pane_id == pane.pane_id),
-                    None,
-                )
-                if pending is not None:
-                    acknowledge(pending.pane_id, pending.turn_id)
-        elif kind == "app_dictation":
+        if kind == "app_dictation":
             if not self._app_interaction_lock.acquire(blocking=False):
                 return
             try:

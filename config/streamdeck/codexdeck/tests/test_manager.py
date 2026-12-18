@@ -5,6 +5,7 @@ import sys
 import tempfile
 import threading
 import unittest
+from dataclasses import replace
 from pathlib import Path
 from unittest import mock
 
@@ -61,6 +62,12 @@ class ManagerTest(unittest.TestCase):
             "%7",
         )
 
+        # A shared server can supply another live pane as TMUX_PANE.
+        other = replace(panes[0], pane_id="%8", title="01234567-aaaa-bbbb-cccc-12345...")
+        event = {"thread-id": thread_id, "tmux-pane": other.pane_id}
+        self.assertEqual(manager.resolve_event_pane(event, (*panes, other)), "%7")
+        self.assertIsNone(manager.resolve_event_pane(event, (other,)))
+
     def test_suppressed_notification_does_not_request_attention(self):
         pane = manager.Pane("%7", "work", "2", False, "codex", "thread title")
         with tempfile.TemporaryDirectory() as directory:
@@ -80,14 +87,23 @@ class ManagerTest(unittest.TestCase):
             ):
                 self.assertEqual(manager.load_pending((pane,)), ())
 
-    def test_order_panes_is_deterministic_by_tmux_location(self):
-        panes = (
-            manager.Pane("%3", "work", "3", True, "three", "three"),
-            manager.Pane("%4", "work", "1", False, "one", "one"),
-            manager.Pane("%5", "work", "2", False, "two", "two"),
+    def test_order_panes_leaves_spare_keys_empty_in_current_session(self):
+        main = tuple(
+            manager.Pane(f"%{i}", "main", str(i), i == 7, "project", "title")
+            for i in range(8, 0, -1)
         )
-        ordered = manager.order_panes(panes)
-        self.assertEqual([pane.pane_id for pane in ordered], ["%4", "%5", "%3"])
+        review = tuple(
+            manager.Pane(f"%{i + 8}", "review", str(i), False, "project", "title")
+            for i in (1, 2)
+        )
+        panes = main + review
+        with mock.patch.object(manager, "active_tmux_client") as client:
+            client.return_value = ("/dev/pts/8", "main")
+            self.assertEqual(manager.order_panes(panes), main[::-1])
+            client.return_value = ("/dev/pts/8", "review")
+            self.assertEqual(manager.order_panes(panes), review)
+            client.return_value = None
+            self.assertEqual(manager.order_panes(panes), ())
 
     def test_recent_app_threads_rotate_oldest_to_newest_and_exclude_children(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -510,7 +526,10 @@ class ManagerTest(unittest.TestCase):
         self.assertEqual([pane.pane_id for pane in transitioned], ["%3"])
 
     def test_attention_event_persists_until_acknowledged(self):
-        pane = manager.Pane("%3", "work", "1", False, "one", "one")
+        pane = manager.Pane(
+            "%3", "work", "1", False, "one", "01234567-aaaa-bbbb-cccc-12345...",
+            server_started=40,
+        )
         with tempfile.TemporaryDirectory() as directory:
             state_dir = Path(directory)
             with (
@@ -518,22 +537,59 @@ class ManagerTest(unittest.TestCase):
                 mock.patch.object(manager, "EVENTS_PATH", state_dir / "events.jsonl"),
                 mock.patch.object(manager, "ACK_PATH", state_dir / "acknowledged.json"),
             ):
+                # Even the same pane number and title can recur after a restart.
+                manager.record_attention(pane, timestamp=30)
+                self.assertEqual(manager.load_pending((pane,)), ())
                 manager.record_attention(pane, timestamp=50)
+                self.assertEqual(manager.load_pending((replace(pane, busy=True),)), ())
+                other = replace(pane, title="01234567-aaaa-bbbb-cccc-67890...")
+                self.assertEqual(manager.load_pending((other,)), ())
                 pending = manager.load_pending((pane,))
                 self.assertEqual(len(pending), 1)
                 manager.acknowledge(pane.pane_id, pending[0].turn_id)
                 self.assertEqual(manager.load_pending((pane,)), ())
 
-    def test_pane_press_acknowledges_its_pending_completion(self):
+    def test_pane_press_follows_rendered_key_across_reorder(self):
+        # Exercise the actual key callback without loading GTK or a device.
+        spec = importlib.util.spec_from_file_location(
+            "deck_actions", MODULE_PATH.with_name("actions.py")
+        )
+        actions = importlib.util.module_from_spec(spec)
+        with mock.patch.dict(sys.modules, {
+            "src.backend.DeckManagement.InputIdentifier": mock.Mock(),
+            "src.backend.PluginManager.ActionCore": mock.Mock(ActionCore=object),
+            "src.backend.PluginManager.EventAssigner": mock.Mock(),
+        }):
+            spec.loader.exec_module(actions)
+
         state = manager.DeckStateManager()
+        key = object.__new__(actions.CodexPaneAction)
+        key.plugin_base = mock.Mock()
+        key.plugin_base.manager.handle_pane.side_effect = lambda pane: state.handle_pane(pane).join(2)
+        key.get_settings = lambda: {"slot": 0}
+        key._media = mock.Mock()
+        key._labels = mock.Mock()
+        key.set_background_color = mock.Mock()
+        key.set_media = mock.Mock()
         pane = manager.Pane("%7", "work", "2", False, "codex", "thread title")
         pending = manager.Pending("%7", "turn-1", "codex", 50)
-        state.snapshot = manager.Snapshot(pending=(pending,), panes=(pane,))
+        key.render(manager.Snapshot(pending=(pending,), panes=(pane,)))
+        other = replace(pane, pane_id="%8", title="other thread")
+        state.snapshot = manager.Snapshot(pending=(pending,), panes=(other, pane))
         with (
-            mock.patch.object(manager, "switch_to_pane", return_value=True),
+            mock.patch.object(manager, "switch_to_pane", return_value=True) as switch,
             mock.patch.object(manager, "acknowledge") as acknowledge,
         ):
-            state._handle("pane", 0)
+            key._pressed()
+            state.snapshot = manager.Snapshot(panes=(other,))
+            key._pressed()  # The old target disappeared before repaint.
+            key.render(manager.Snapshot())
+            key.set_media.assert_called_once_with(update=False)
+            key.set_background_color.assert_called_with([0, 0, 0, 255], update=False)
+            key._labels.assert_called_with()
+            key._pressed()  # A blank key has no target.
+        self.assertEqual(key.plugin_base.manager.handle_pane.call_count, 2)
+        switch.assert_called_once_with(pane)
         acknowledge.assert_called_once_with("%7", "turn-1")
 
     def test_focused_codex_pane_acknowledges_pending_completion(self):
@@ -630,19 +686,29 @@ class ManagerTest(unittest.TestCase):
                     {f"%{index}": f"turn-{index}" for index in range(8)},
                 )
 
+    def test_stale_key_cannot_switch_back_to_previous_session(self):
+        pane = manager.Pane("%7", "review", "2", False, "project", "thread")
+        with (
+            mock.patch.object(manager, "active_tmux_client", return_value=("/dev/pts/8", "main")),
+            mock.patch.object(manager, "focus_tmux_pane") as focus,
+        ):
+            self.assertFalse(manager.switch_to_pane(pane))
+        focus.assert_not_called()
+
     def test_switch_to_exact_pane_and_focus_ghostty(self):
         pane = manager.Pane("%7", "work", "2", False, "codex", "thread title")
         with mock.patch.object(
-            manager, "_run", side_effect=["", "", "/dev/pts/8\t123", "", ""]
+            manager, "_run", side_effect=["/dev/pts/8\t123\twork\tfocused", "", ""]
         ) as run:
             self.assertTrue(manager.switch_to_pane(pane))
         self.assertEqual(
             run.call_args_list,
             [
-                mock.call(["tmux", "select-window", "-t", "work:2"], check=True),
-                mock.call(["tmux", "select-pane", "-t", "%7"], check=True),
-                mock.call(["tmux", "list-clients", "-F", "#{client_tty}\t#{client_activity}"]),
-                mock.call(["tmux", "switch-client", "-c", "/dev/pts/8", "-t", "work"], check=True),
+                mock.call(
+                    ["tmux", "list-clients", "-F", "#{client_tty}\t#{client_activity}\t#{session_name}\t#{client_flags}"],
+                    check=True,
+                ),
+                mock.call(["tmux", "switch-client", "-c", "/dev/pts/8", "-t", "%7"], check=True),
                 mock.call(
                     [
                         "hyprctl",
@@ -718,7 +784,7 @@ class ManagerTest(unittest.TestCase):
             mock.patch.object(
                 manager,
                 "_run",
-                side_effect=["main\t3\t%9", "", "", "", "", "", ""],
+                side_effect=["main\t3\t%9", "", "", "", ""],
             ) as run,
         ):
             self.assertTrue(manager.start_new_codex())
@@ -744,10 +810,8 @@ class ManagerTest(unittest.TestCase):
                 ),
                 mock.call(["tmux", "send-keys", "-t", "%9", "-l", "codex"], check=True),
                 mock.call(["tmux", "send-keys", "-t", "%9", "Enter"], check=True),
-                mock.call(["tmux", "select-window", "-t", "main:3"], check=True),
-                mock.call(["tmux", "select-pane", "-t", "%9"], check=True),
                 mock.call(
-                    ["tmux", "switch-client", "-c", "/dev/pts/8", "-t", "main"],
+                    ["tmux", "switch-client", "-c", "/dev/pts/8", "-t", "%9"],
                     check=True,
                 ),
                 mock.call(
@@ -783,9 +847,20 @@ class ManagerTest(unittest.TestCase):
         with mock.patch.object(
             manager,
             "_run",
-            return_value="/dev/pts/1\t10\told\n/dev/pts/8\t20\tmain",
+            return_value="/dev/pts/1\t10\told\tattached\n/dev/pts/8\t20\tmain\tattached",
         ):
             self.assertEqual(manager.active_tmux_client(), ("/dev/pts/8", "main"))
+
+    def test_focused_client_wins_over_more_recent_background_session(self):
+        with mock.patch.object(
+            manager,
+            "_run",
+            return_value=(
+                "/dev/pts/1\t10\tmain\tattached,focused,UTF-8\n"
+                "/dev/pts/8\t20\treview\tattached,UTF-8"
+            ),
+        ):
+            self.assertEqual(manager.active_tmux_client(), ("/dev/pts/1", "main"))
 
     def test_global_dictation_starts_with_owned_file_output(self):
         with tempfile.TemporaryDirectory() as directory:

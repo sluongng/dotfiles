@@ -98,13 +98,20 @@ class CompletionSlotAction(ManagedKeyAction):
 
 
 class CodexPaneAction(ManagedKeyAction):
-    kind = "pane"
+    _rendered_pane = None
+
+    def _pressed(self):
+        # The watcher can already have a different slot order queued for GTK.
+        pane = self._rendered_pane
+        if pane is not None:
+            self.plugin_base.manager.handle_pane(pane)
 
     def render(self, snapshot):
         pane = snapshot.panes[self.slot] if self.slot < len(snapshot.panes) else None
+        self._rendered_pane = pane
         if pane is None:
-            self._media("codex-dim.png", update=False)
-            self.set_background_color([3, 8, 14, 255], update=False)
+            self.set_media(update=False)
+            self.set_background_color([0, 0, 0, 255], update=False)
             self._labels()
             return
         pending = next(

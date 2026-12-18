@@ -4,17 +4,18 @@ StreamController 1.5 plugin for the 15-key Stream Deck MK.2.
 
 Layout:
 
-- Top two rows: a deterministic list of up to ten Codex tmux panes, ordered by
-  tmux session, window, and pane index. Focus and completion state never reorder
-  the keys. Unacknowledged completed turns pulse in place until pressed;
-  pressing any key selects its exact tmux pane and focuses Ghostty.
+- Top two rows: up to ten Codex panes from the focused tmux client's session,
+  ordered by window and pane index. When no client has focus, the most recently
+  active attached client wins. Spare keys stay black and ignore presses; they
+  never show another session's tasks. Switching sessions repopulates the keys.
+  Unacknowledged completions pulse in place. Pressing an occupied key selects
+  its exact tmux pane and focuses Ghostty.
   `WORKING` reflects a real Codex active-turn inhibitor; the selected tmux pane
   is indicated by color instead of a potentially misleading text status. The
-  selected idle pane has a slow breathing edge-light, working panes use a
-  faster circulating highlight, and completed turns use a distinct double
-  pulse. Empty and inactive panes stay static so the deck does not become a
-  wall of motion. Occupied keys show the thread's current working-directory
-  name in the center.
+  selected idle pane of an attached session has a slow breathing edge-light,
+  working panes use a faster circulating highlight, and completed turns use a
+  distinct double pulse. Empty and inactive panes stay static. Occupied keys
+  show the thread's current working-directory name in the center.
 - Bottom row:
   1. Toggle local, system-wide dictation. The first press records from the
      default PipeWire/ALSA microphone; the second press transcribes locally with
@@ -37,8 +38,8 @@ Layout:
      be reviewed or edited before submitting it in Codex CLI/tmux, Chrome, a
      game, or another application.
   3. Choose a trusted project from the private
-     `~/.codex/projects.local.toml` file, create a zsh window in the most
-     recently active attached tmux session, start Codex in that directory, and
+     `~/.codex/projects.local.toml` file, create a zsh window in the same
+     tmux session as the task keys, start Codex in that directory, and
      select its exact pane before focusing Ghostty. Project paths are read only
      at runtime and never copied into this repo.
   4. Toggle play/pause for the active MPRIS media player.
@@ -78,7 +79,9 @@ not enable auto-connect.
 New Codex sessions use the native `notify` callback. A live tmux-pane watcher
 also records a durable attention event whenever an existing Codex process goes
 from an active turn to waiting, so sessions started before the callback was
-configured still pulse when they need attention.
+configured still pulse when they need attention. A new turn takes precedence
+over a pending completion. Events from before the current tmux server started
+are ignored because a restarted server can reuse pane IDs.
 
 Tmux focus hooks acknowledge a pending completion when its exact Codex pane is
 actually viewed, whether selected with the keyboard, mouse, or Stream Deck.
